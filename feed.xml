@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>ai.at.open</title>
+    <link>https://ai-at-open.github.io/</link>
+    <description>AI 에이전트 아키텍처, 컨텍스트 엔지니어링, 최신 연구를 실무 비용과 구현 기준으로 검증하는 기술 노트입니다.</description>
+    <language>ko</language>
+    <item>
+      <title>LLM-Wiki 세컨드 브레인은 이제 쓸모없을까? 에이전트 메모리의 Bitter Lesson을 실무에서 다시 계산해보자</title>
+      <link>https://ai-at-open.github.io/posts/agent-memory-bitter-lesson-llm-wiki/</link>
+      <guid>https://ai-at-open.github.io/posts/agent-memory-bitter-lesson-llm-wiki/</guid>
+      <description>SQL과 FTS5 원본 로그 검색이 전용 메모리를 이긴다는 주장과 LongMemEval·BEAM·MemGPT 논문을 짚어보고, 실무 코딩 환경의 토큰 비용과 지연 시간 역전을 계산합니다.</description>
+      <pubDate>Sat, 19 Dec 2026 00:00:00 +0900</pubDate>
+    </item>
+  </channel>
+</rss>

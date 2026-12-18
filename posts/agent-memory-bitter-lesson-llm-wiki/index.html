@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>LLM-Wiki와 에이전트 메모리 Bitter Lesson - ai.at.open</title>
+  <meta name="description" content="SQL과 FTS5 원본 로그 검색이 전용 메모리를 이긴다는 주장과 LongMemEval·BEAM·MemGPT 논문을 짚어보고, 실무 코딩 환경의 토큰 비용과 지연 시간 역전을 계산합니다.">
+  <link rel="canonical" href="https://ai-at-open.github.io/posts/agent-memory-bitter-lesson-llm-wiki/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="ai.at.open">
+  <meta property="og:title" content="LLM-Wiki와 에이전트 메모리 Bitter Lesson - ai.at.open">
+  <meta property="og:description" content="SQL과 FTS5 원본 로그 검색이 전용 메모리를 이긴다는 주장과 LongMemEval·BEAM·MemGPT 논문을 짚어보고, 실무 코딩 환경의 토큰 비용과 지연 시간 역전을 계산합니다.">
+  <meta property="og:url" content="https://ai-at-open.github.io/posts/agent-memory-bitter-lesson-llm-wiki/">
+  <meta property="og:image" content="https://ai-at-open.github.io/assets/og-default.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="LLM-Wiki와 에이전트 메모리 Bitter Lesson - ai.at.open">
+  <meta name="twitter:description" content="SQL과 FTS5 원본 로그 검색이 전용 메모리를 이긴다는 주장과 LongMemEval·BEAM·MemGPT 논문을 짚어보고, 실무 코딩 환경의 토큰 비용과 지연 시간 역전을 계산합니다.">
+  <meta name="twitter:image" content="https://ai-at-open.github.io/assets/og-default.png">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="alternate" type="application/rss+xml" title="ai.at.open" href="https://ai-at-open.github.io/feed.xml">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "LLM-Wiki 세컨드 브레인은 이제 쓸모없을까? 에이전트 메모리의 Bitter Lesson을 실무에서 다시 계산해보자",
+  "description": "SQL과 FTS5 원본 로그 검색이 전용 메모리를 이긴다는 주장과 LongMemEval·BEAM·MemGPT 논문을 짚어보고, 실무 코딩 환경의 토큰 비용과 지연 시간 역전을 계산합니다.",
+  "datePublished": "2026-12-19",
+  "dateModified": "2026-12-19",
+  "inLanguage": "ko",
+  "author": {
+    "@type": "Organization",
+    "name": "ai.at.open",
+    "url": "https://ai-at-open.github.io"
+  },
+  "mainEntityOfPage": "https://ai-at-open.github.io/posts/agent-memory-bitter-lesson-llm-wiki/"
+}
+  </script>
+</head>
+<body>
+  <div class="shell">
+    <header class="masthead">
+      <a class="brand" href="/">ai.at.open</a>
+      <nav class="nav-links" aria-label="주요 메뉴">
+        <a href="/">글 목록</a>
+        <a href="/feed.xml">RSS</a>
+        <a href="https://github.com/ai-at-open" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </header>
+    <main>
+      <article>
+        <header>
+          <div class="post-meta">
+            <time datetime="2026-12-19">2026-12-19</time>
+            <span>·</span>
+            <span>ai.at.open</span>
+          </div>
+          <h1>LLM-Wiki 세컨드 브레인은 이제 쓸모없을까? 에이전트 메모리의 Bitter Lesson을 실무에서 다시 계산해보자</h1>
+          <div class="tag-row"><span class="tag">AI Agent</span><span class="tag">Agent Memory</span><span class="tag">Context Engineering</span><span class="tag">LLM Wiki</span><span class="tag">Research Review</span></div>
+        </header>
+        <div class="prose">
+<p>최근 GeekNews를 보다가 순간 손이 멈추는 글을 하나 발견했습니다.</p>
+<p>2026년 12월 2일, Hatchery의 Arjun Kumar가 발표한 <a href="https://hatchery.build/blog/the-bitter-lesson-for-agent-memory" rel="noopener noreferrer">The bitter lesson for agent memory</a>라는 기술 포스트였는데요. 요약만 읽어도 그동안 에이전트 메모리를 공들여 설계하던 사람들에게 꽤 도발적인 질문을 던집니다.</p>
+<p>벡터 DB나 지식 그래프는 물론이고, 유휴 시간에 세션 기록을 요약해서 마크다운 위키로 묶어두는 LLM-Wiki 세컨드 브레인까지도 프론티어 모델 앞에서는 별 효용이 없다는 얘기였습니다. 대신 원본 이벤트 로그를 SQLite에 그대로 쌓아두고, 에이전트에게 SQL과 전문 검색(<code>FTS5</code>) 도구만 쥐여주면 정확도도 더 높고 비용까지 싸다는 실험 결과를 내놓았습니다.</p>
+<p>저는 Claude Code와 Codex 같은 코딩 에이전트를 쓰면서 프로젝트마다 겪은 시행착오와 아키텍처 결정을 마크다운 기반 LLM-Wiki 세컨드 브레인으로 묶어 운영하고 있습니다. 어제 합의한 설계 결정을 오늘 새 세션에서 처음부터 다시 설명하는 반복 비용을 줄이려고 꽤 공들여 만든 장치였죠.</p>
+<p>그런데 그냥 원본 로그에 SQL 쿼리 몇 줄 날리는 게 더 낫다니, 그동안 만든 세컨드 브레인은 전부 과잉 설계였던 걸까요?</p>
+<p>처음에는 정말 위키 정제 파이프라인을 걷어내야 하나 싶었습니다. 하지만 원문 실험 조건과 반박 분석 글, 그리고 기반이 된 장기 기억 논문들을 실제 개발 환경의 숫자로 다시 계산해보니 전혀 다른 그림이 나왔습니다.</p>
+<p>오늘은 에이전트 메모리를 둘러싼 Bitter Lesson 논쟁과 주요 벤치마크 논문(<code>LongMemEval</code>, <code>BEAM</code>, <code>MemGPT</code>)이 무엇을 증명했는지 짚어보고, 왜 실무 코딩 환경에서는 원본 로그 직접 검색만으로 LLM-Wiki를 대체하면 토큰 비용과 응답 시간, 추론 품질에서 손해를 보게 되는지 설명해보겠습니다.</p>
+<h2>LLM-Wiki 세컨드 브레인, 정말 삽질이었을까?</h2>
+<p>먼저 Arjun Kumar의 주장이 왜 이렇게 설득력 있게 들리는지부터 보시죠.</p>
+<p>제목에 쓰인 Bitter Lesson은 강화학습의 대가 Richard Sutton이 2019년에 쓴 고전 에세이 <a href="https://www.cs.utexas.edu/~eunsol/courses/data/bitter_lesson.pdf" rel="noopener noreferrer">The Bitter Lesson</a>에서 가져온 말입니다. AI 역사를 돌아보면 인간이 도메인 지식을 정교한 규칙으로 깎아 넣은 시스템은 단기적으로 그럴듯해 보여도, 결국 연산량 증가와 함께 확장되는 범용 탐색(Search)과 학습(Learning)에 항상 패배했다는 통찰입니다. 체스와 바둑, 컴퓨터 비전이 모두 같은 길을 걸었죠.</p>
+<p>Arjun Kumar는 이 법칙을 에이전트 메모리에 그대로 대입합니다.</p>
+<p>기존 메모리 프레임워크(Mem0, Zep, 그래프 추출 파이프라인, 사전 요약 위키 등)는 대부분 질문이 들어오기도 전에 대화를 가로채서 중요해 보이는 사실만 뽑아 압축합니다. 문제는 미래에 어떤 질문이 들어올지 모르는 상태에서 미리 요약하면 세부 맥락이 영구적으로 날아간다는 점입니다. 게다가 요약 작업에 저렴한 소형 모델을 쓰면, 나중에 훨씬 똑똑한 프론티어 모델이 그 메모리를 읽더라도 소형 모델이 버린 정보는 복구하지 못합니다.</p>
+<p>그래서 저자는 정반대 방식을 실험했습니다.</p>
+<ol>
+<li>모든 대화와 이벤트를 가공하지 않고 SQLite 테이블에 불변(Immutable) 원본 로그로 추가한다.</li>
+<li>쓰기 시점에는 요약이나 엔티티 추출을 전혀 하지 않는다.</li>
+<li>질문이 들어온 시점(Query time)에 에이전트가 직접 읽기 전용 SQL과 SQLite <code>FTS5</code>로 원본 로그를 뒤져 필요한 맥락만 읽어 오게 한다.</li>
+</ol>
+<p>결과만 놓고 보면 충격적입니다. 사용자당 약 50만 토큰의 이력을 다루는 DolphinBench(600개 작업)에서 <code>SQLite + FTS5</code> 원본 검색 방식은 <strong>85.7%</strong> 정확도를 <strong>4.73달러</strong>에 달성했습니다. 전용 메모리 시스템인 Graphon V1(84.0%, 11.84달러)이나 Mem0(70.7%, 96.21달러)보다 정확도는 높고 비용은 훨씬 적게 나왔습니다.</p>
+<p>더 뼈아픈 대목은 그다음입니다. 백그라운드에서 유휴 시간에 로그를 읽어 위키 형태로 미리 정리해 두는 방식(흔히 Dreaming이나 Sleep-time consolidation이라 부르는 LLM-Wiki 패턴)도 같이 비교했는데요. 작은 모델에서는 위키 정리가 성능을 끌어올렸지만, 최상위 프론티어 모델에서는 원본 로그를 직접 검색할 때와 차이가 거의 없거나 오히려 점수가 미세하게 깎였습니다. 모델 지능이 올라갈수록 스스로 SQL을 짜서 원본을 뒤지는 능력이 더 빠르게 좋아지기 때문입니다.</p>
+<p>여기까지만 읽으면 당장 세컨드 브레인 저장소부터 지우고 SQLite 파일 하나만 남기고 싶어집니다.</p>
+<h2>벤치마크 점수가 실무에서도 그대로 나올까?</h2>
+<p>그런데 잠깐 멈춰서 실험에 쓰인 벤치마크 논문들이 정확히 무엇을 측정했는지 따져볼 필요가 있습니다.</p>
+<p>이 논쟁의 단골 무대인 <a href="https://arxiv.org/abs/2410.10813" rel="noopener noreferrer">LongMemEval</a>(Wu et al., ICLR 2025)은 다중 세션 대화에서 정보 추출, 다중 세션 추론, 시간 순서 추론, 지식 갱신, 답변 보류(Abstention)라는 다섯 가지 장기 기억 능력을 평가하는 대표 벤치마크입니다. 이 논문에서 주목할 숫자는 상용 챗 어시스턴트와 긴 컨텍스트 모델들이 대화가 길어질수록 정확도가 약 <strong>30% 급락</strong>했다는 측정치입니다. 이후 웹 에이전트 환경으로 확장된 후속 연구 <a href="https://arxiv.org/abs/2605.12493" rel="noopener noreferrer">LongMemEval-V2</a>(Wu et al., 2026)는 2,500만에서 1억 1,500만 토큰 규모의 실행 궤적(Trajectory)을 다루면서, 정제되지 않은 긴 문맥이나 단순 검색만으로는 환경 특유의 실패 패턴과 동적 상태 변화를 제대로 따라잡지 못한다는 사실을 보여줬습니다.</p>
+<p>최대 1,000만 토큰 규모의 연속 대화를 평가한 <a href="https://arxiv.org/abs/2510.27246" rel="noopener noreferrer">BEAM (Beyond a Million Tokens)</a>(Tavakoli et al., ICLR 2026)도 같은 현상을 짚습니다. 네이티브 100만 토큰 컨텍스트 창을 지원하는 최신 모델이라도 대화 길이가 길어지면 모순 해결, 사건 순서 파악, 선호도 변화 추적에서 성능이 가파르게 무너졌습니다. 그래서 <code>BEAM</code> 저자들조차 원본 문맥만 밀어 넣는 대신 일화 기억, 작업 기억, 핵심 사실 스크래치패드를 분리한 <code>LIGHT</code> 구조를 대안으로 제시했습니다.</p>
+<p>왜 모델의 최대 컨텍스트 한도 안인데도 성능이 떨어질까요?</p>
+<p>컨텍스트 창이 일정 구간을 넘어가면 모델의 주의력(Attention) 효율이 급격히 떨어지기 때문입니다. Chroma의 <a href="https://www.trychroma.com/research/context-rot" rel="noopener noreferrer">Context Rot</a> 실험이나 <code>Lost in the Middle</code> 연구가 보여주듯, 찾아야 할 정답 주변에 주제가 비슷하지만 틀린 문맥(Distractor)이 함께 들어오면 프론티어 모델도 판단이 흔들립니다.</p>
+<p>벤치마크와 실무 코딩 환경이 갈라지는 첫 번째 지점이 바로 여기입니다.</p>
+<p>질의응답 벤치마크에서는 에이전트의 컨텍스트 창이 깨끗하게 비어 있는 상태로 질문 하나를 받습니다. 검색 도구로 원본 로그 2만~3만 토큰을 읽어 와도 컨텍스트에 그 로그와 질문밖에 없으니 모델이 집중력을 유지합니다.</p>
+<p>하지만 실제 프로덕트를 개발 중인 코딩 에이전트의 컨텍스트 창을 열어보면 사정이 전혀 다릅니다.</p>
+<ul>
+<li>방금 읽어들인 TypeScript·Python 소스 파일 수천 줄</li>
+<li>빌드 에러와 테스트 실패 스택 트레이스</li>
+<li>현재 수정 중인 <code>git diff</code>와 시스템 프롬프트, MCP 도구 스키마</li>
+</ul>
+<p>이미 작업 컨텍스트만으로도 수만 토큰이 차 있습니다. 이 상태에서 에이전트가 "결제 웹훅 모듈에서 왜 자동 재시도 로직을 막아뒀지?"를 확인하려고 SQLite 원본 세션 로그를 뒤지기 시작하면 무슨 일이 벌어질까요?</p>
+<p>과거 코딩 세션의 원본 로그에는 결론만 적혀 있지 않습니다. 당시 삽질하던 에러 덤프, 잘못 짚었던 가설 세 개, 중간에 바꾼 함수명, 터미널 출력 수백 줄이 그대로 섞여 있습니다. 에이전트가 <code>FTS5</code>로 매칭된 원본 청크들을 컨텍스트 창에 끌어오는 순간, 정작 지금 작성해야 할 코드에 써야 할 컨텍스트 예산이 과거의 잡음으로 채워집니다. 컨텍스트 임계 구간을 넘기면서 지금 짜는 코드의 품질까지 같이 깎이는 셈입니다.</p>
+<h2>원본 로그만 뒤지면 토큰 비용과 시간은 얼마나 깨질까?</h2>
+<p>원본 로그 직접 검색이 실무에서 부딪히는 두 번째 벽은 비용과 시간입니다.</p>
+<p>Arjun Kumar의 글이 나온 직후인 2026년 12월 7일, 오픈소스 에이전트 메모리 Hindsight를 개발한 Nicolò Boschi는 <a href="https://hindsight.ai/oss/blog/2026/12/07/bitter-lesson-of-the-bitter-lesson" rel="noopener noreferrer">The bitter lesson of the bitter lesson for agent memory</a>라는 반박 글을 올렸습니다. 이 글이 찌르는 지점이 꽤 날카롭습니다.</p>
+<p>Richard Sutton의 원래 Bitter Lesson은 <strong>탐색(Search)</strong>과 <strong>학습(Learning)</strong> 두 축을 말합니다. 그런데 원본 로그를 매번 SQL로 뒤지는 방식은 쓰기 시점의 학습을 아예 포기하고, 모든 연산 비용을 읽기 시점의 탐색(Query-time search)으로 떠넘깁니다.</p>
+<p>왜 DolphinBench에서는 원본 검색이 4.73달러로 저렴하게 나왔는데, 실무에서는 오히려 비용 폭탄이 될까요? 호출 구조가 다르기 때문입니다.</p>
+<p>벤치마크는 <strong>질문 1회당 검색 1세트</strong>를 실행하고 끝납니다. 다음 질문으로 넘어갈 때 앞선 지식을 재사용할 일도 없고, 하루에 수백 번 같은 도메인 규칙을 조회하지도 않습니다.</p>
+<p>반면 수개월째 유지보수하는 실무 저장소는 전형적인 <strong>쓰기 1회, 읽기 N회(Read-heavy)</strong> 환경입니다. 아키텍처 결정은 한 번 내리지만, 그 결정을 참고해야 하는 코딩 세션은 매주 수십 번씩 열립니다.</p>
+<p>실제 코딩 에이전트가 원본 세션 로그만 가지고 과거 결정을 찾는 흐름을 따라가 보면 비용이 어디서 불어나는지 바로 보입니다.</p>
+<pre><code class="language-sql">-- 1턴: 에이전트가 직관적인 키워드로 FTS5 검색 실행
+SELECT session_id, recorded_at, snippet(events_fts, 2, &#x27;[&#x27;, &#x27;]&#x27;, &#x27;...&#x27;, 32)
+FROM events_fts
+WHERE events_fts MATCH &#x27;webhook AND retry AND policy&#x27;
+ORDER BY rank
+LIMIT 10;
+
+-- 2턴: 예전에 &#x27;멱등성&#x27;이나 &#x27;중복 결제&#x27;로만 적어둔 로그가 빠져서 쿼리 재작성
+SELECT session_id, recorded_at, content
+FROM events
+WHERE session_id IN (&#x27;ses_20260217&#x27;, &#x27;ses_20260814&#x27;, &#x27;ses_20261005&#x27;)
+  AND role = &#x27;assistant&#x27;;</code></pre>
+<p>키워드 기반 <code>FTS5</code>는 용어가 조금만 바뀌어도 한 번에 맞히지 못합니다. 에이전트는 검색어를 바꿔 SQL을 두세 번 다시 날리고, 걸려 나온 세션 세 개에서 어시스턴트 응답 원문을 수만 토큰씩 읽어 들입니다.</p>
+<p>여기서 토큰 과금 방식을 떠올려야 합니다. 멀티턴 에이전트 루프에서는 도구를 한 번 더 호출할 때마다 <strong>이전 턴에 읽은 원본 로그가 다음 턴의 입력 프롬프트에 누적되어 반복 과금</strong>됩니다.</p>
+<p>간단히 어림잡아 계산해 봐도 차이가 큽니다. 이미 소스 파일과 빌드 로그로 3만 5천 토큰이 차 있는 코딩 세션에서 에이전트가 SQL을 네 번 날리며 과거 세션 원문 2만 5천 토큰을 끌어왔다고 해보겠습니다. 턴이 돌 때마다 불어난 문맥이 다시 입력으로 들어가니, 코드 한 줄 고치기 전에 과거 로그 탐색만으로 15만 토큰 가까운 프론티어 모델 입력 토큰이 찍힙니다. 프롬프트 캐시가 앞단 일부를 막아주더라도, 방금 DB에서 긁어 온 수만 토큰짜리 로그 청크와 추론 토큰은 매번 새로 과금됩니다.</p>
+<p>응답 시간도 마찬가지입니다. 잘 정리된 위키 문서 하나를 읽으면 도구 호출 1회, 2~3초면 바로 코딩에 들어갈 작업이, SQL 탐색 루프 4~5턴을 도는 동안 30초에서 1분씩 멈춰 섭니다. 하루에 수십 번 프롬프트를 주고받는 개발자 입장에서는 체감 지연 시간이 꽤 답답해집니다.</p>
+<div tabindex="0" role="region" aria-labelledby="memory-comparison-caption" class="table-wrapper">
+  <table style="--label-2: '원본 로그 직접 검색 (SQL+FTS5)'; --label-3: '정제된 LLM-Wiki + 원본 로그';">
+    <caption id="memory-comparison-caption">원본 로그 단독 검색과 LLM-Wiki 2계층 아키텍처의 실무 비용·정확성 비교</caption>
+    <thead>
+      <tr>
+        <th scope="col">비교 항목</th>
+        <th scope="col">원본 로그 직접 검색 (<code>SQL + FTS5</code> 단독)</th>
+        <th scope="col">정제된 LLM-Wiki + 원본 로그 계층</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row">쓰기 시점 비용</th>
+        <td>거의 0 (로그 append만 수행)</td>
+        <td>유휴 시간에 경량·배치 파이프라인으로 1회 정제</td>
+      </tr>
+      <tr>
+        <th scope="row">읽기 탐색 턴 수</th>
+        <td>평균 3~6턴 (키워드 재질의 + 원문 필터링)</td>
+        <td>대부분 1턴 (정본 문서 즉시 조회)</td>
+      </tr>
+      <tr>
+        <th scope="row">읽기당 유입 토큰</th>
+        <td>수만 토큰 (실패한 가설·에러 덤프 포함)</td>
+        <td>2,000~4,000토큰 내외 (결정·근거·원본 위치만 포함)</td>
+      </tr>
+      <tr>
+        <th scope="row">반복 조회 총비용</th>
+        <td>조회 횟수(<code>N</code>)에 비례해 프론티어 토큰 누적 증가</td>
+        <td>조회가 반복될수록 초기 정제 비용이 빠르게 상쇄</td>
+      </tr>
+      <tr>
+        <th scope="row">과거 결정 변경 추적</th>
+        <td>폐기된 논의와 최신 결정이 함께 검색됨</td>
+        <td>정본에 대체 이력(<code>revises</code>)과 현재 유효 상태 명시</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<p>표의 마지막 줄이 실무에서는 사실상 가장 치명적입니다.</p>
+<p>예를 들어 2월 세션 로그에는 "웹훅 실패 시 수신 서버에서 지수 백오프로 3회 즉시 재시도하자"고 적혀 있고, 10월 세션 로그에는 "타임아웃 구간에 중복 처리 장애가 터져서 수신단은 멱등 키만 기록하고 워커 폴링 방식으로 바꿨다"고 적혀 있다고 해보겠습니다. <code>FTS5</code> 전문 검색에서는 두 세션 모두 높은 점수로 걸립니다. 오히려 2월 세션에서 그 주제를 더 길게 토론했다면 BM25 점수는 폐기된 2월 로그가 더 높게 나오기도 합니다.</p>
+<p>에이전트가 시간 압박 속에서 상위 몇 개 결과만 읽고 멈추면, 이미 여덟 달 전에 버린 설계를 오늘 새 코드에 다시 부활시킵니다. Nicolò Boschi가 "단순 사실 검색(Answering)과 장기적인 행동 교정(Advising/Learning)은 다르다"고 반박한 이유도 바로 이 지점입니다.</p>
+<h2>문제가 된 건 위키 자체였을까?</h2>
+<p>그렇다면 Arjun Kumar의 실험이 틀린 걸까요? 그렇지는 않습니다.</p>
+<p>두 주장을 나란히 놓고 보면 어디서 병목이 생겼는지 선명해집니다. 기존 메모리 시스템이 한계에 부딪힌 진짜 원인은 요약본만 남긴 채 원본 로그를 버렸다는 데 있습니다.</p>
+<p>2023년에 발표된 <a href="https://arxiv.org/abs/2310.08560" rel="noopener noreferrer">MemGPT: Towards LLMs as Operating Systems</a>(Packer et al., 2023)를 다시 떠올려 보면 이해가 빠릅니다. <code>MemGPT</code>는 LLM의 유한한 컨텍스트 창을 OS의 메인 메모리(RAM)로, 외부 저장소를 디스크로 보고 계층 간 페이징을 제안한 논문입니다.</p>
+<p>컴퓨터 아키텍처에 빗대어 보면 양쪽 극단이 왜 위험한지 바로 드러납니다.</p>
+<ul>
+<li><strong>사전 압축 전용 메모리</strong>: L1 캐시에 요약본만 적어두고 하드디스크 원본 파일을 지워버리는 파일 시스템입니다. 캐시에 없는 세부 정보가 필요해지면 영원히 복구할 길이 없습니다.</li>
+<li><strong>원본 로그 SQL 직접 검색 단독</strong>: 하드디스크만 두고 캐시 계층을 전부 없앤 뒤, 변수가 필요할 때마다 CPU가 직접 디스크 섹터를 풀스캔하라는 격입니다. 데이터 손실은 없지만 매번 레이턴시와 버스 대역폭(컨텍스트 창)을 낭비합니다.</li>
+</ul>
+<p>그래서 실무에서는 둘 중 하나만 택하기보다 <strong>불변 원본 로그 위에 LLM-Wiki를 읽기 전용 캐시(Materialized View)로 얹는 2계층 아키텍처</strong>가 훨씬 잘 맞습니다.</p>
+<figure class="diagram-figure">
+  <svg viewBox="0 0 760 230" role="img" aria-label="불변 원본 로그(SQLite FTS5) 위에 LLM-Wiki 읽기 캐시를 얹은 2계층 메모리 흐름도" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" />
+      </marker>
+    </defs>
+    <rect x="16" y="26" width="185" height="68" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" />
+    <text x="108" y="55" text-anchor="middle" fill="currentColor" font-size="13.5" font-weight="700">코딩 에이전트 세션</text>
+    <text x="108" y="76" text-anchor="middle" fill="currentColor" fill-opacity="0.72" font-size="11.5">대화 · 도구 호출 · 에러 로그</text>
+
+    <rect x="284" y="26" width="212" height="68" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.6" stroke-width="1.5" />
+    <text x="390" y="54" text-anchor="middle" fill="currentColor" font-size="13.5" font-weight="700">raw/ 불변 원본 로그</text>
+    <text x="390" y="76" text-anchor="middle" fill="currentColor" fill-opacity="0.72" font-size="11.5">바이트 보존 + SQLite FTS5</text>
+
+    <rect x="556" y="26" width="188" height="68" rx="8" fill="none" stroke="var(--accent)" stroke-width="2" />
+    <text x="650" y="54" text-anchor="middle" fill="currentColor" font-size="13.5" font-weight="700">wiki/ 정본 캐시 뷰</text>
+    <text x="650" y="76" text-anchor="middle" fill="currentColor" fill-opacity="0.75" font-size="11.5">요약 · 대체 이력 · 1-hop 경로</text>
+
+    <rect x="284" y="142" width="212" height="64" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.5" />
+    <text x="390" y="170" text-anchor="middle" fill="currentColor" font-size="13.5" font-weight="700">새 세션의 프론티어 모델</text>
+    <text x="390" y="191" text-anchor="middle" fill="currentColor" fill-opacity="0.72" font-size="11.5">작업 컨텍스트 예산 보호</text>
+
+    <line x1="201" y1="60" x2="278" y2="60" stroke="currentColor" stroke-opacity="0.7" stroke-width="1.5" marker-end="url(#arrow)" />
+    <text x="240" y="50" text-anchor="middle" fill="currentColor" fill-opacity="0.75" font-size="10.5">무손실 기록</text>
+
+    <line x1="496" y1="60" x2="550" y2="60" stroke="currentColor" stroke-opacity="0.7" stroke-width="1.5" marker-end="url(#arrow)" />
+    <text x="523" y="50" text-anchor="middle" fill="currentColor" fill-opacity="0.75" font-size="10.5">유휴 정제</text>
+
+    <path d="M 496 172 Q 650 172 650 100" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#arrow)" />
+    <text x="615" y="156" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="600">1차 조회 (90% · 1턴)</text>
+
+    <line x1="390" y1="142" x2="390" y2="100" stroke="currentColor" stroke-opacity="0.65" stroke-dasharray="4 3" stroke-width="1.5" marker-end="url(#arrow)" />
+    <text x="330" y="124" text-anchor="middle" fill="currentColor" fill-opacity="0.75" font-size="10.5">원문 검증 시만 2차 조회</text>
+  </svg>
+  <figcaption>그림 1. 불변 원본 로그(Disk)를 보존한 채 LLM-Wiki를 읽기 전용 캐시(L1)로 두는 2계층 에이전트 메모리</figcaption>
+</figure>
+<p>실제 운영 규칙은 세 가지로 압축됩니다.</p>
+<ol>
+<li><strong><code>raw/</code> 원본 로그는 바이트 단위로 불변 보존한다</strong>: 세션 로그와 실험 산출물은 요약하거나 고쳐 쓰지 않고 그대로 보관하며 <code>FTS5</code> 인덱스를 유지합니다. Arjun Kumar가 강조한 원본 보존 원칙을 그대로 지킵니다.</li>
+<li><strong>유휴 시간에 <code>wiki/</code>를 캐시 뷰로 컴파일한다</strong>: 작업 중(Hot path)에는 후보만 가볍게 남기고, 별도 정리 시점(Sleep-time)에 중복과 모순을 대조해 현재 유효한 규칙과 폐기된 이력(<code>revises</code>)을 정본 마크다운으로 묶습니다. 문서가 길어지면 상단에 짧은 요약을 두어 에이전트가 앞부분만 읽고도 판단하게 만듭니다.</li>
+<li><strong>모든 정본 주장에 원본 경로(<code>raw/</code>)를 1-hop으로 직접 연결한다</strong>: 위키 문서 상단에 원본 로그 ID와 정확한 파일·라인 위치(<code>locator</code>)를 적어둡니다. 덕분에 일상적인 코딩 작업의 90%는 3KB짜리 위키 문서 한 장을 1턴 만에 읽고 바로 끝나고, 정말 미세한 당시 로그나 에러 원문이 필요할 때만 에이전트가 링크된 <code>raw/</code> 경로를 직접 열어 확인합니다.</li>
+</ol>
+<p>이렇게 구성하면 소형 요약 모델이 정보를 날려버리는 천장(Writer Ceiling) 문제도 사라지고, 프론티어 모델이 매번 수만 토큰짜리 원본 로그를 SQL로 뒤지느라 컨텍스트 창을 오염시키고 토큰 비용을 태우는 문제도 함께 막아냅니다.</p>
+<h2>그래서 세컨드 브레인을 지워야 할까?</h2>
+<p>처음 GeekNews에서 "에이전트 메모리에 복잡한 구조는 필요 없다"는 요약을 봤을 때는 솔직히 뜨끔했습니다. 사람이 도메인 구조를 짜 넣을수록 모델 발전에 뒤처진다는 Bitter Lesson은 AI 엔지니어에게 가장 무서운 경고니까요.</p>
+<p>하지만 논문들의 실험 조건과 실제 에이전트 호출 로그를 대조해보고 나니 판단 기준이 훨씬 또렷해졌습니다.</p>
+<p>하루에 몇 번 질문하고 끝나는 일회성 분석 봇이나, 과거 이력 조회 빈도가 낮은 도구라면 지금도 SQLite 원본 로그에 <code>FTS5</code> 하나만 붙여 두는 편이 가장 깔끔합니다. 거기에 굳이 복잡한 그래프 DB나 위키 파이프라인을 올리는 건 과잉 설계가 맞습니다.</p>
+<p>반대로 몇 달 이상 이어지는 코드베이스 위에서 매일 수십 번씩 에이전트 세션을 여닫고, 이미 소스 코드와 빌드 로그로 비좁은 컨텍스트 창 안에서 과거의 아키텍처 결정과 장애 회고를 반복해서 불러와야 한다면 이야기가 달라집니다. 이런 환경에서는 미리 정제해 둔 LLM-Wiki 문서 한 장이 프론티어 모델의 컨텍스트 예산과 개발자의 대기 시간을 동시에 아껴줍니다.</p>
+<p>혹시 이미 마크다운 기반 세컨드 브레인이나 메모리 파이프라인을 운영하고 계신다면, 위키를 허물기 전에 한 가지만 점검해보시면 좋겠습니다. 지금 운영하는 위키가 원본 로그를 지우고 그 자리를 대체하고 있는지, 아니면 언제든 원본 로그로 1-hop에 내려갈 수 있는 캐시 인덱스로 연결되어 있는지입니다. 원본 로그를 그대로 둔 채 읽기 경로만 단축하는 위키라면, 모델이 더 똑똑해지더라도 버려질 일은 없을 겁니다.</p>
+<h2>참고 자료</h2>
+<ul>
+<li>Arjun Kumar, <a href="https://hatchery.build/blog/the-bitter-lesson-for-agent-memory" rel="noopener noreferrer">The bitter lesson for agent memory</a> (Hatchery, 2026.12)</li>
+<li>Nicolò Boschi, <a href="https://hindsight.ai/oss/blog/2026/12/07/bitter-lesson-of-the-bitter-lesson" rel="noopener noreferrer">The bitter lesson of the bitter lesson for agent memory</a> (Hindsight, 2026.12)</li>
+<li>Richard Sutton, <a href="https://www.cs.utexas.edu/~eunsol/courses/data/bitter_lesson.pdf" rel="noopener noreferrer">The Bitter Lesson</a> (2019)</li>
+<li>Wu et al., <a href="https://arxiv.org/abs/2410.10813" rel="noopener noreferrer">LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory</a> (ICLR 2025) / <a href="https://arxiv.org/abs/2605.12493" rel="noopener noreferrer">LongMemEval-V2</a> (2026)</li>
+<li>Tavakoli et al., <a href="https://arxiv.org/abs/2510.27246" rel="noopener noreferrer">Beyond a Million Tokens: Benchmarking and Enhancing Long-Term Memory in LLMs (BEAM)</a> (ICLR 2026)</li>
+<li>Packer et al., <a href="https://arxiv.org/abs/2310.08560" rel="noopener noreferrer">MemGPT: Towards LLMs as Operating Systems</a> (2023)</li>
+</ul>
+        </div>
+      </article>
+    </main>
+    <footer class="site-footer">
+      <span>© 2026 ai.at.open</span>
+      <span>AI Agents · Context Engineering · Systems</span>
+    </footer>
+  </div>
+</body>
+</html>
