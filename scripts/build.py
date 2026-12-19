@@ -206,6 +206,11 @@ def render_markdown(md: str) -> str:
             cls = f' class="language-{html.escape(lang)}"' if lang else ""
             out.append(f"<pre><code{cls}>{code_escaped}</code></pre>")
             continue
+        if stripped.startswith("### "):
+            heading = inline_md(stripped[4:].strip())
+            out.append(f"<h3>{heading}</h3>")
+            i += 1
+            continue
         if stripped.startswith("## "):
             heading = inline_md(stripped[3:].strip())
             out.append(f"<h2>{heading}</h2>")
@@ -231,7 +236,7 @@ def render_markdown(md: str) -> str:
         while (
             i < len(lines)
             and lines[i].strip()
-            and not lines[i].strip().startswith(("## ", "- ", "```", "{{"))
+            and not lines[i].strip().startswith(("## ", "### ", "- ", "```", "{{"))
             and not re.match(r"^\d+\.\s+", lines[i].strip())
         ):
             para_lines.append(lines[i].strip())

@@ -214,6 +214,13 @@ article h1 {
   margin-block: 2.6rem 0.95rem;
 }
 
+.prose h3 {
+  font-size: 1.14rem;
+  line-height: 1.42;
+  letter-spacing: -0.018em;
+  margin-block: 1.85rem 0.7rem;
+}
+
 .prose ul,
 .prose ol {
   margin-block: 0 1.35rem;

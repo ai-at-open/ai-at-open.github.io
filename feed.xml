@@ -6,6 +6,13 @@
     <description>AI 에이전트 아키텍처, 컨텍스트 엔지니어링, 최신 연구를 실무 비용과 구현 기준으로 검증하는 기술 노트입니다.</description>
     <language>ko</language>
     <item>
+      <title>Memorise 오픈소스 공개: 초기 컴파일 비용까지 포함한 2계층 에이전트 메모리 실측 벤치마크</title>
+      <link>https://ai-at-open.github.io/posts/memorise-2tier-agent-memory-benchmark/</link>
+      <guid>https://ai-at-open.github.io/posts/memorise-2tier-agent-memory-benchmark/</guid>
+      <description>외부 의존성 0개 Python 표준 라이브러리로 구현한 2계층 에이전트 메모리 MCP 엔진 Memorise의 아키텍처와 손익분기점(N*=2.19x), ACL 2024 LoCoMo 1,982문항, 500만 토큰 레이턴시 실측 결과를 공개합니다.</description>
+      <pubDate>Sat, 19 Dec 2026 00:00:00 +0900</pubDate>
+    </item>
+    <item>
       <title>LLM-Wiki 세컨드 브레인은 이제 쓸모없을까? 에이전트 메모리의 Bitter Lesson을 실무에서 다시 계산해보자</title>
       <link>https://ai-at-open.github.io/posts/agent-memory-bitter-lesson-llm-wiki/</link>
       <guid>https://ai-at-open.github.io/posts/agent-memory-bitter-lesson-llm-wiki/</guid>
