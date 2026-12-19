@@ -6,10 +6,10 @@
     <description>AI 에이전트 아키텍처, 컨텍스트 엔지니어링, 최신 연구를 실무 비용과 구현 기준으로 검증하는 기술 노트입니다.</description>
     <language>ko</language>
     <item>
-      <title>왜 폐기한 설계가 먼저 검색될까? Memorise 개발기</title>
+      <title>코딩 에이전트 메모리와 컨텍스트 엔지니어링을 쉽게 — Memorise 소개</title>
       <link>https://ai-at-open.github.io/posts/memorise-2tier-agent-memory-benchmark/</link>
       <guid>https://ai-at-open.github.io/posts/memorise-2tier-agent-memory-benchmark/</guid>
-      <description>결제 웹훅의 재시도 규칙을 찾다가 폐기한 설계가 먼저 나온 이유를 살펴봤습니다. Memorise가 원문과 위키를 검색하는 방식, 토큰 절감 조건과 LoCoMo에서 놓친 답변 근거를 공개합니다.</description>
+      <description>외부 의존성 없는 로컬 2계층 메모리 엔진 Memorise를 소개합니다. 프로젝트 자동 설정, 결정 캡처, 토큰 예산 제어, 충돌 검토, 실측 기준까지 정리했습니다.</description>
       <pubDate>Sat, 19 Dec 2026 00:00:00 +0900</pubDate>
     </item>
     <item>
