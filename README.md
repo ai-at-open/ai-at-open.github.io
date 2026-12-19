@@ -22,3 +22,9 @@ For example, **paths like `wiki/*.md` or a variable like `N*`** can appear in a 
 Put literal double asterisks inside code. Avoid raw HTML and nested lists.
 Keep headings within 80 characters and wrap long prose at 160 characters, keeping each link intact.
 The first article also uses standalone build directives for its original diagrams and comparison table.
+
+## Unpublished work
+
+`draft: true` only excludes posts from generated pages. This public repository also serves tracked source files and assets directly.
+Keep unpublished Markdown and images untracked. Check `git status --ignored` before staging.
+When ready, clear the draft flag, remove the matching ignore entries, rebuild, and include every referenced asset.
