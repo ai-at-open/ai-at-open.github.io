@@ -1,7 +1,7 @@
 ---
 title: "Memorise 오픈소스 공개: 초기 컴파일 비용까지 포함한 2계층 에이전트 메모리 실측 벤치마크"
-seo_title: "Memorise 2계층 에이전트 메모리 오픈소스 & 벤치마크 - ai.at.open"
-description: "외부 의존성 0개 Python 표준 라이브러리로 구현한 2계층 에이전트 메모리 MCP 엔진 Memorise의 아키텍처와 손익분기점(N*=2.19x), ACL 2024 LoCoMo 1,982문항, 500만 토큰 레이턴시 실측 결과를 공개합니다."
+seo_title: "Memorise 2계층 에이전트 메모리 벤치마크 - ai.at.open"
+description: "외부 의존성 0개 2계층 에이전트 메모리 MCP 엔진 Memorise의 아키텍처와 손익분기점(N*=2.19x), ACL 2024 LoCoMo 1,982문항, 500만 토큰 실측 결과를 공개합니다."
 slug: "memorise-2tier-agent-memory-benchmark"
 date: "2026-12-19"
 tags:
