@@ -267,6 +267,46 @@ article h1 {
   font-size: 0.86rem;
 }
 
+.prose pre code.language-bash {
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+
+.prose .results {
+  inline-size: 100%;
+  border-collapse: collapse;
+  margin-block: 1.4rem 1.65rem;
+  font-size: clamp(0.85rem, 2.2vw, 0.96rem);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.results th,
+.results td {
+  padding: 0.65rem clamp(0.25rem, 1.5vw, 0.9rem);
+  border-block-end: 1px solid var(--border);
+  text-align: end;
+  vertical-align: middle;
+}
+
+.results th:first-child {
+  text-align: start;
+}
+
+.results thead th {
+  background: var(--surface-elevated);
+  font-weight: 650;
+}
+
+.results tbody th {
+  font-weight: 500;
+}
+
+.results td {
+  white-space: nowrap;
+}
+
 /* Responsive accessible table (Modern Web Guidance) */
 .table-wrapper {
   overflow: auto;

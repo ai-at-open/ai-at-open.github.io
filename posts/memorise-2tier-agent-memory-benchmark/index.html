@@ -4,20 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Memorise 2계층 에이전트 메모리 벤치마크 - ai.at.open</title>
-  <meta name="description" content="외부 의존성 0개 2계층 에이전트 메모리 MCP 엔진 Memorise의 아키텍처와 손익분기점(N*=2.19x), ACL 2024 LoCoMo 1,982문항, 500만 토큰 실측 결과를 공개합니다.">
+  <title>Memorise 개발기와 에이전트 메모리 벤치마크 - ai.at.open</title>
+  <meta name="description" content="결제 웹훅의 재시도 규칙을 찾다가 폐기한 설계가 먼저 나온 이유를 살펴봤습니다. Memorise가 원문과 위키를 검색하는 방식, 토큰 절감 조건과 LoCoMo에서 놓친 답변 근거를 공개합니다.">
   <link rel="canonical" href="https://ai-at-open.github.io/posts/memorise-2tier-agent-memory-benchmark/">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="ai.at.open">
-  <meta property="og:title" content="Memorise 2계층 에이전트 메모리 벤치마크 - ai.at.open">
-  <meta property="og:description" content="외부 의존성 0개 2계층 에이전트 메모리 MCP 엔진 Memorise의 아키텍처와 손익분기점(N*=2.19x), ACL 2024 LoCoMo 1,982문항, 500만 토큰 실측 결과를 공개합니다.">
+  <meta property="og:title" content="Memorise 개발기와 에이전트 메모리 벤치마크 - ai.at.open">
+  <meta property="og:description" content="결제 웹훅의 재시도 규칙을 찾다가 폐기한 설계가 먼저 나온 이유를 살펴봤습니다. Memorise가 원문과 위키를 검색하는 방식, 토큰 절감 조건과 LoCoMo에서 놓친 답변 근거를 공개합니다.">
   <meta property="og:url" content="https://ai-at-open.github.io/posts/memorise-2tier-agent-memory-benchmark/">
   <meta property="og:image" content="https://ai-at-open.github.io/assets/og-default.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Memorise 2계층 에이전트 메모리 벤치마크 - ai.at.open">
-  <meta name="twitter:description" content="외부 의존성 0개 2계층 에이전트 메모리 MCP 엔진 Memorise의 아키텍처와 손익분기점(N*=2.19x), ACL 2024 LoCoMo 1,982문항, 500만 토큰 실측 결과를 공개합니다.">
+  <meta name="twitter:title" content="Memorise 개발기와 에이전트 메모리 벤치마크 - ai.at.open">
+  <meta name="twitter:description" content="결제 웹훅의 재시도 규칙을 찾다가 폐기한 설계가 먼저 나온 이유를 살펴봤습니다. Memorise가 원문과 위키를 검색하는 방식, 토큰 절감 조건과 LoCoMo에서 놓친 답변 근거를 공개합니다.">
   <meta name="twitter:image" content="https://ai-at-open.github.io/assets/og-default.png">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="alternate" type="application/rss+xml" title="ai.at.open" href="https://ai-at-open.github.io/feed.xml">
@@ -26,8 +26,8 @@
 {
   "@context": "https://schema.org",
   "@type": "Article",
-  "headline": "Memorise 오픈소스 공개: 초기 컴파일 비용까지 포함한 2계층 에이전트 메모리 실측 벤치마크",
-  "description": "외부 의존성 0개 2계층 에이전트 메모리 MCP 엔진 Memorise의 아키텍처와 손익분기점(N*=2.19x), ACL 2024 LoCoMo 1,982문항, 500만 토큰 실측 결과를 공개합니다.",
+  "headline": "왜 폐기한 설계가 먼저 검색될까? Memorise 개발기",
+  "description": "결제 웹훅의 재시도 규칙을 찾다가 폐기한 설계가 먼저 나온 이유를 살펴봤습니다. Memorise가 원문과 위키를 검색하는 방식, 토큰 절감 조건과 LoCoMo에서 놓친 답변 근거를 공개합니다.",
   "datePublished": "2026-12-19",
   "dateModified": "2026-12-19",
   "inLanguage": "ko",
@@ -58,78 +58,81 @@
             <span>·</span>
             <span>ai.at.open</span>
           </div>
-          <h1>Memorise 오픈소스 공개: 초기 컴파일 비용까지 포함한 2계층 에이전트 메모리 실측 벤치마크</h1>
+          <h1>왜 폐기한 설계가 먼저 검색될까? Memorise 개발기</h1>
           <div class="tag-row"><span class="tag">Open Source</span><span class="tag">Agent Memory</span><span class="tag">MCP</span><span class="tag">SQLite FTS5</span><span class="tag">Benchmark</span></div>
         </header>
         <div class="prose">
-<p>앞선 글(<a href="https://ai-at-open.github.io/posts/agent-memory-bitter-lesson-llm-wiki/" rel="noopener noreferrer">LLM-Wiki 세컨드 브레인은 이제 쓸모없을까?</a>)에서 원본 이벤트 로그만 <code>SQLite + FTS5</code>로 직접 뒤지는 방식과 유휴 시간에 마크다운 위키를 정제해 두는 방식을 실무 코딩 환경 기준으로 비교해 봤습니다.</p>
-<p>글을 올리고 나니 자연스럽게 다음 질문이 남았습니다.</p>
-<p>유휴 시간에 LLM이 위키를 정제하는 데 쓴 초기 컴파일 토큰까지 전부 비용에 합산하면, 도대체 몇 번째 조회부터 원본 로그 직접 검색보다 저렴해질까요? 그리고 자체 제작한 유리한 예제 말고 공개된 학술 장기 기억 데이터셋에 그대로 넣었을 때도 정말 토큰이 줄고 근거 재현율이 유지될까요?</p>
-<p>머릿속 계산 대신 코드로 답을 확인하려고 외부 런타임 의존성 0개(Python 3.10+ 표준 라이브러리 + 내장 <code>sqlite3 FTS5</code> 단독)로 동작하는 2계층 에이전트 메모리 엔진 <strong><a href="https://github.com/ai-at-open/memorise" rel="noopener noreferrer">Memorise</a></strong>를 구현해 MIT 라이선스로 공개했습니다.</p>
-<figure class="diagram-figure">
-  <img src="/assets/memorise-benchmark.svg" width="1200" height="600" loading="lazy" alt="Memorise 2계층 에이전트 메모리 벤치마크: 손익분기점 N*=2.19x 누적 토큰 곡선, 공식 ACL 2024 LoCoMo 1,982문항 평가, 500만 토큰 로컬 스케일 지연 시간" />
-  <figcaption>그림 2. 초기 L1 컴파일 토큰을 모두 포함한 손익분기 곡선(N* = 2.19x), 공식 ACL 2024 LoCoMo 공개 벤치마크(1,982문항), 500만 토큰 온디스크 레이턴시 실측 결과</figcaption>
-</figure>
-<h2>왜 다시 바퀴를 깎았나: L1 위키 캐시 + L2 불변 원본 원장</h2>
-<p>기존 에이전트 메모리 도구들을 실제 코딩 저장소에 붙이려 할 때마다 아쉬웠던 지점은 세 가지였습니다.</p>
-<ol>
-<li><strong>원본 유실</strong>: 쓰기 시점에 대화를 요약해 벡터 DB에 넣고 원본 세션 문맥을 버리면, 몇 주 뒤 특정 장애 에러 코드(<code>ERR_WEBHOOK_DUP_499</code>)나 카나리 노드 IP를 찾을 때 복구할 방법이 없습니다.</li>
-<li><strong>무거운 외부 의존성</strong>: 로컬 코딩 에이전트 하나에 기억력을 붙이자고 Docker 컨테이너, 별도 벡터 DB, 무거운 패키지 트리를 띄우는 건 배보다 배꼽이 큽니다.</li>
-<li><strong>구버전 설계 부활</strong>: 원본 로그에 <code>FTS5</code>만 걸어 두면 여덟 달 전 길게 토론했던 폐기된 v1 설계 로그가 짧은 최신 장애 회고록보다 BM25 상위에 걸려 에이전트가 옛날 설계를 다시 구현하는 사고가 터집니다.</li>
-</ol>
-<p><code>Memorise</code>는 컴퓨터 구조의 캐시 계층(<code>L1 Cache + Disk</code>)을 그대로 가져와 이 세 가지를 단순하게 풀었습니다.</p>
-<ul>
-<li>**L2 불변 원본 원장(<code>raw/sources/*.md</code> + <code>SQLite WAL/FTS5</code>)<strong>: <code>Claude Code</code>, <code>Codex</code>, <code>Antigravity</code> 세션 JSONL이나 마크다운 기록을 LLM 토큰 </strong>0개**로 즉시 적재합니다. 저장 전 API 키·토큰 패턴을 먼저 마스킹하고 읽기 전용(<code>0444</code>)과 SHA-256 해시로 바이트 불변성을 검증합니다.</li>
-<li>**L1 정본 위키 캐시(<code>wiki/*.md</code>)<strong>: 후보(<code>inbox/</code>)를 트랜잭션 단위로 컴파일해 현재 유효한 규칙(<code>status: active</code>), 대체된 과거 결정(<code>revises</code> / <code>superseded</code>), 한영·코드 심볼 별칭, 그리고 반드시 </strong>1-hop 원본 파일·라인 위치(<code>raw_id#L7-L18</code>)**를 함께 기록합니다. 잘못 컴파일되면 <code>memorise rollback latest</code> 한 줄로 직전 스냅샷으로 되돌리고, 팀 Git 저장소에서는 마크다운 파일만으로 <code>memorise reindex</code>를 실행해 SQLite 인덱스를 100% 복원할 수 있습니다.</li>
-<li><strong>L1 고속 경로와 커버리지 기반 L2 자동 폴백</strong>: <code>memory_search</code>는 먼저 가벼운 L1 위키 캐시를 확인해 일치율이 높으면 원본 500만 토큰 테이블을 아예 스캔하지 않고 1턴 만에 반환합니다. 반대로 위키에 적히지 않은 세부 에러 코드나 포트 번호 질문이 들어오면 정보 토큰 커버리지가 낮아진 것을 감지해 자동으로 L2 원본 <code>FTS5</code> 검색으로 내려갑니다.</li>
-</ul>
-<p>보안 경계도 물리적으로 나눴습니다. 민감한 개인 기준이나 비공개 메모(<code>--private</code>)는 <code>0700</code> 권한의 별도 디렉터리와 별도 SQLite 파일(<code>private/.index/memory.sqlite3</code>)에 격리됩니다. 에이전트에게 열어주는 읽기 전용 SQL 도구(<code>memory_sql</code>)는 공개 DB 파일만 <code>?mode=ro</code>로 열며, C 레벨 <code>sqlite3.set_authorizer</code>와 가상머신 스텝 예산(<code>set_progress_handler</code>)으로 데이터 변경, <code>ATTACH</code>, 재귀 CTE 폭탄을 원천 차단합니다.</p>
-<h2>속임수 없는 3종 벤치마크 실측 결과</h2>
-<p>오픈소스 메모리 벤치마크가 흔히 비판받는 지점은 자기 엔진에만 유리한 가중치를 넣거나 초기 색인·컴파일 비용을 슬쩍 빼버리는 것입니다. 이번 측정(<a href="https://github.com/ai-at-open/memorise/blob/main/benchmarks/results/benchmark_report.json" rel="noopener noreferrer">benchmark_report.json</a>)에서는 다음 세 가지 원칙을 강제했습니다.</p>
-<ul>
-<li>원본 <code>SQL + FTS5</code> 검색 결과에 임의의 멀티턴 부풀리기 배수를 곱하지 않고 실제 반환 문서 바이트 기준 토큰만 계산한다.</li>
-<li>스프린트 동안 한 번도 조회되지 않은 백그라운드 도메인 세션 6개를 포함해, 2단계 L1 위키 컴파일에 들어간 초기 토큰(<code>30,366</code> 토큰)을 100% <code>Memorise</code> 누적 토큰에 먼저 부과한다.</li>
-<li>토크나이저 차이로 인한 착시를 막기 위해 기본 <code>unicode61</code>뿐 아니라 <code>Memorise</code>와 동일한 다국어·코드 토크나이저를 쓴 <code>Raw-FTS5</code>도 나란히 측정한다.</li>
-</ul>
-<h3>1. 손익분기점(<code>Break-Even N* = 2.19x</code>): 어디서 지고 어디서 이기나</h3>
-<p>12개 엔지니어링 세션(설계 개편 이력, 한영 교차 질의, 미컴파일 장애 포렌식 코드 포함)에서 조회 반복 배수 <code>N</code>을 <code>1x</code>부터 <code>50x</code>까지 늘려가며 총 누적 토큰을 측정했습니다.</p>
-<ul>
-<li><strong><code>N = 1x</code> (단발성 조회)</strong>: <code>Raw-Only FTS5</code> <strong>22,397 토큰</strong> vs <code>Memorise</code> <strong>35,566 토큰</strong> (<code>30,366</code> 컴파일 + <code>5,200</code> 조회). 한두 번 묻고 버릴 로그라면 원본 SQLite 단독이 확실히 더 쌉니다.</li>
-<li><strong><code>N = 2x</code></strong>: <code>Raw-Only FTS5</code> <strong>37,468 토큰</strong> vs <code>Memorise</code> <strong>37,630 토큰</strong>으로 사실상 동률이 됩니다.</li>
-<li>**<code>N = 3x</code> (손익분기 <code>N* = 2.19x</code> 돌파)<strong>: <code>Raw-Only FTS5</code> 52,539 토큰 vs <code>Memorise</code> </strong>39,694 토큰**(<code>-24.4%</code>)으로 역전됩니다.</li>
-<li><strong><code>N = 25x</code> (실무 스프린트 반복 참조)</strong>: <code>Raw-Only FTS5</code> 413,405 토큰 vs <code>Memorise</code> <strong>97,646 토큰</strong>으로 초기 컴파일 비용을 다 합쳐도 <strong>총 누적 토큰이 76.4% 절감</strong>(순수 조회 토큰 기준 <code>-83.7%</code>)되며, <code>50x</code>에서는 <strong>80.1%</strong>(<code>826,810</code> → <code>164,926</code> 토큰)까지 절감됩니다.</li>
-</ul>
-<p>정확도 절제 실험(Ablation) 결과도 2계층이 왜 둘 다 필요한지 그대로 보여줍니다. 사전 요약만 남긴 <code>Eager Lossy</code>와 L2 폴백을 끈 <code>L1-Only Wiki</code>는 모두 미수록 장애 코드·노드 IP 질문에서 막혀 <strong>92.6%</strong>에 그쳤고, <code>Raw-Only FTS5</code>는 장황한 구버전 v1 설계 로그가 BM25 1위로 올라오는 함정에 걸려 Top-1 기준 <strong>63.0%</strong>에 머물렀습니다. 두 계층을 결합한 <code>Memorise</code>만 개편된 최신 정책과 원본 포렌식 질의를 모두 통과해 <strong>100.0%</strong>를 기록했습니다.</p>
-<h3>2. 공식 학술 벤치마크 교차 검증: ACL 2024 <code>LoCoMo</code> (1,982문항)</h3>
-<p>자체 시나리오 바깥에서도 검증하기 위해 Snap Research가 공개한 장기 다중 세션 대화 벤치마크 <code>LoCoMo</code> 원본(<code>locomo10.json</code>, <code>sha256: 79fa87e90f04081343b8c8debecb80a9a6842b76a7aa537dc9fdf651ea698ff4</code>) 전체 대화 10개, 근거 라벨이 붙은 <strong>1,982개 질의응답</strong>을 평가했습니다. 저자의 주관이 개입되지 않도록 데이터셋 자체에 수록된 세션 요약과 관찰 노트를 그대로 L1에 컴파일해 비교했습니다.</p>
-<ul>
-<li><strong>세션 근거 재현율(<code>Session Recall@3</code>)</strong>: 기본 <code>Vanilla SQLite FTS5</code> <code>78.59%</code>, 동일 토크나이저 <code>Raw-FTS5</code> <code>81.36%</code>, <code>L1-Only</code> <code>76.92%</code> 대비 <strong><code>Memorise</code> 2계층(L1 + 1-hop 턴 슬라이스 + L2 이벤트 보강)이 <code>89.33%</code></strong>로 가장 높았습니다.</li>
-<li><strong>질의당 평균 유입 토큰</strong>: <code>Raw-FTS5</code> <code>4,381</code> tok/q(<code>Vanilla FTS5</code> <code>3,219</code> tok/q)에서 <strong><code>Memorise</code> <code>1,614</code> tok/q로 63.2% 감소</strong>했습니다.</li>
-<li><strong>한계와 트레이드오프</strong>: <code>LoCoMo</code>는 코딩 로그와 달리 한 세션이 900토큰 남짓한 깨끗한 일상 대화라, 세션 3개 원문 전체(<code>4,381</code> 토큰)를 통째로 붓는 방식이 개별 턴 ID 재현율(<code>81.42%</code> vs <code>Memorise</code> <code>71.07%</code>, <code>L1-Only</code> <code>62.78%</code>)에서는 유리한 구간이 존재합니다. 요약과 정밀 슬라이싱이 토큰을 3분의 1로 줄이는 대신 주변부 턴 일부를 덜 가져오는 정직한 트레이드오프이며, 저장소의 <code>benchmarks/run_suite.py</code>로 누구나 똑같이 재현할 수 있습니다.</li>
-</ul>
-<h3>3. 로컬 500만 토큰 온디스크 스케일과 지연 시간</h3>
-<p>네트워크 왕복이 없는 내장 SQLite WAL + L1 고속 경로 조합이 대용량에서 얼마나 버티는지 실제 디스크에 <code>5만</code> → <code>50만</code> → <code>500만</code> 토큰을 채워 측정했습니다.</p>
-<ul>
-<li><strong>5만 토큰(<code>1.3MB</code> DB)</strong>: L1 히트 <code>p50</code> <strong>0.94ms</strong> (<code>p95</code> 1.15ms) / L2 FTS5 <code>p50</code> 6.15ms</li>
-<li><strong>50만 토큰(<code>11.6MB</code> DB)</strong>: L1 히트 <code>p50</code> <strong>1.36ms</strong> (<code>p95</code> 1.46ms) / L2 FTS5 <code>p50</code> 7.54ms</li>
-<li><strong>500만 토큰(<code>114.1MB</code> DB, 5,083세션)</strong>: L1 히트 <code>p50</code> <strong>3.62ms</strong> (<code>p95</code> 3.82ms) / L2 FTS5 <code>p50</code> 21.02ms</li>
-</ul>
-<p>Ubuntu, macOS, Windows 3대 OS와 Python 3.10~3.13 매트릭스에서 16-워커 멀티프로세스 동시 쓰기·컴파일 스트레스 테스트와 적대적 <code>FTS5</code> 구문 퍼징 테스트까지 모두 통과시켜 두었습니다.</p>
-<h2>10초 체험과 에이전트 MCP 연결</h2>
-<p>저장소를 클론하거나 API 키를 준비할 필요 없이 <code>uvx</code>가 설치된 터미널에서 아래 한 줄로 손익분기 벤치마크를 바로 돌려보실 수 있습니다. (<code>memorise</code>와 미국식 철자 <code>memorize</code> 명령어가 둘 다 동작합니다.)</p>
-<pre><code class="language-bash"># 1. 클론 없이 손익분기(Break-Even N*) 벤치마크 즉시 실행
-uvx --from git+https://github.com/ai-at-open/memorise memorise bench --reads 25
-
-# 2. CLI 설치 및 코딩 에이전트 MCP 설정 1줄 자동 병합 (자동 .bak 백업 지원)
-uv tool install git+https://github.com/ai-at-open/memorise.git
-memorise install --client claude
-# Codex / Cursor / Windsurf / Antigravity 지원:
-# memorise install --client codex --scope user</code></pre>
-<p>직접 운영 중인 프로젝트 세션 로그를 넣어보시거나 <code>Memorise</code>가 실패하는 까다로운 반례, 새로운 에이전트 하네스 파서 요청이 있다면 언제든 GitHub 저장소에 이슈와 PR을 남겨주세요.</p>
-<ul>
-<li>GitHub 저장소: <a href="https://github.com/ai-at-open/memorise" rel="noopener noreferrer">https://github.com/ai-at-open/memorise</a></li>
-<li>배경 아티클(1편): <a href="https://ai-at-open.github.io/posts/agent-memory-bitter-lesson-llm-wiki/" rel="noopener noreferrer">LLM-Wiki 세컨드 브레인은 이제 쓸모없을까? 에이전트 메모리의 Bitter Lesson을 실무에서 다시 계산해보자</a></li>
-</ul>
+<p>결제 웹훅을 처리하다가 타임아웃이 나면 몇 번까지 재시도하기로 했더라?</p>
+<p><a href="https://ai-at-open.github.io/posts/agent-memory-bitter-lesson-llm-wiki/" rel="noopener noreferrer">지난 글</a>에서 예로 든 상황을 그대로 테스트 데이터로 만들어 봤습니다. 2월에는 실패하면 세 번까지 바로 재시도하기로 했고, 10월에는 중복 결제 문제가 생겨서 이 규칙을 없앴습니다.</p>
+<p>두 기록을 SQLite에 넣고 <code>payment webhook retry policy</code>로 검색했습니다. 첫 번째 문서에서 이 설정을 찾았습니다.</p>
+<pre><code class="language-text">MAX_SYNC_RETRY=3
+RETRY_BACKOFF_MS=500</code></pre>
+<p>이대로라면 0.5초부터 간격을 늘려 가며 세 번까지 재시도하면 되겠네요. 그런데 이건 2월 문서입니다. <strong>재시도를 없애기로 한 10월 회고는 바로 그 아래에 있었습니다.</strong></p>
+<p><a href="https://github.com/ai-at-open/memorise/blob/fcbeaee8e73f02724b16948f4d6f66189208cce3/src/memorise/store.py#L1568-L1638" rel="noopener noreferrer">원문 검색 코드</a>는 SQLite FTS5의 BM25 점수와 검색어가 문서에 얼마나 들어 있는지를 함께 봅니다. 2월 기록에는 검색어 네 단어가 다 들어 있습니다. 10월 회고에는 <code>policy</code>가 한 번도 안 나옵니다. 두 문서 중 어느 쪽이 다른 쪽을 대체했는지는 이 점수에 반영되지 않고요.</p>
+<p>검색어에 <code>idempotency</code>를 하나 더 넣으면 10월 회고가 먼저 나옵니다. 그런데 멱등 키로 해결한 게 기억났다면 애초에 재시도를 몇 번 하느냐고 물어봤을까요?</p>
+<h2>지금도 유효한 규칙을 어디에 적어 둘까?</h2>
+<p>그래서 <a href="https://github.com/ai-at-open/memorise" rel="noopener noreferrer">Memorise</a>를 만들면서 검색 순서를 바꿨습니다. 10월 회고는 그대로 두고, 다음에 웹훅을 수정할 때 필요한 내용만 위키에 따로 적어 뒀죠.</p>
+<p>웹훅을 받으면 <code>webhook_inbox</code>에 <code>idempotency_key</code>를 기록하고 바로 <code>202 Accepted</code>를 반환합니다. 나머지는 <code>outbox-poller</code> 워커가 처리합니다. 수신 서버에서는 재시도하지 않습니다.</p>
+<p>이제 같은 영어 검색어를 넣어도 이 규칙이 먼저 나옵니다. 이번엔 위키에 적어 두지 않은 장애 코드 <code>ERR_WEBHOOK_DUP_499</code>로 검색했습니다.</p>
+<p>10월 회고가 나왔습니다. 장애가 난 호스트는 <code>pay-canary-04</code>, 수집기 포트는 <code>9477</code>이었죠. 이런 것까지 매번 위키에 옮겨 적고 싶지는 않았거든요.</p>
+<p><code>memory_search</code>는 위키(<code>wiki/*.md</code>, L1)부터 찾습니다. 검색어와 충분히 일치하는 문서가 없으면 원문(<code>raw/sources/*.md</code>, L2)도 SQLite FTS5로 검색합니다. 위키의 결정을 직접 확인하고 싶을 때는 문서에 붙은 <code>raw_id#L7-L18</code> 같은 출처를 따라가면 해당 줄을 읽을 수 있고요.</p>
+<p>새 세션을 저장할 때는 LLM을 호출하지 않습니다. Claude Code, Codex, Antigravity의 기록을 읽어 API 키 형식과 일치하는 문자열을 가린 뒤 파일로 남깁니다. 저장한 파일은 읽기 전용(<code>0444</code>)으로 두고 SHA-256으로 변경 여부를 확인합니다.</p>
+<p>세션을 저장해도 위키는 그대로입니다. 남길 결정과 원문의 위치를 <code>memorise capture</code>로 기록하고 <code>memorise compile</code>을 실행해야 위키에 반영됩니다. 같은 주제로 새 결정을 올리면 이전 결정은 이력으로 남습니다.</p>
+<h2>위키를 만드는 데 쓴 토큰은 언제 회수할까?</h2>
+<p>한 번 찾아볼 로그라면 그냥 원문을 읽는 게 쌉니다. 웹훅 예제에서도 두 번째 문서까지 읽으면 답을 찾을 수 있었잖아요. 궁금했던 건 같은 결정을 몇 번이나 다시 찾아봐야 위키를 만든 보람이 있느냐는 거였습니다.</p>
+<p>개발 세션 12개를 예제로 만들고 그중 6개는 위키에 정리만 해 두고 한 번도 조회하지 않았습니다. 어떤 문서를 나중에 다시 볼지 미리 알 수는 없으니까요.</p>
+<p>표에 나오는 숫자는 <strong>추정 토큰 수</strong>입니다. 실제로 모델에 요청을 보내 요금을 잰 건 아닙니다. 검색 결과의 <a href="https://github.com/ai-at-open/memorise/blob/fcbeaee8e73f02724b16948f4d6f66189208cce3/src/memorise/tokenizer.py#L208-L213" rel="noopener noreferrer">UTF-8 바이트 수를 3.6으로 나누고</a>, 에이전트가 원문을 읽고 위키를 작성하는 데 든다고 가정한 <a href="https://github.com/ai-at-open/memorise/blob/fcbeaee8e73f02724b16948f4d6f66189208cce3/src/memorise/bench.py#L287-L294" rel="noopener noreferrer">30,366토큰</a>을 Memorise의 첫 조회 비용에 더했습니다.</p>
+<p>정책 질문 다섯 개와 장애 질문 두 개를 준비했습니다. 정책을 다섯 번 찾아볼 때 장애 기록은 한 번쯤 볼 거라고 가정했습니다. 표의 첫 열은 정책 질문 하나당 조회 횟수입니다. 장애 질문은 그 횟수의 5분의 1을 반올림하되 최소 한 번은 묻습니다. 정책을 25번씩 찾는 경우라면 장애는 5번씩, 전부 합쳐 135회입니다.</p>
+<table class="results"><thead><tr><th scope="col">정책 질문당</th><th scope="col">원문 두 건</th><th scope="col">Memorise 한 건</th></tr></thead><tbody>
+<tr><th scope="row">1회</th><td>22,397</td><td>35,566</td></tr>
+<tr><th scope="row">2회</th><td>37,468</td><td>37,630</td></tr>
+<tr><th scope="row">3회</th><td>52,539</td><td>39,694</td></tr>
+<tr><th scope="row">25회</th><td>413,405</td><td>97,646</td></tr>
+<tr><th scope="row">50회</th><td>826,810</td><td>164,926</td></tr>
+</tbody></table>
+<p>두 번씩 물으면 원문을 읽는 쪽이 162토큰 적게 듭니다. 세 번씩 물으면 Memorise가 24.4% 적게 들고요. 장애 질문 횟수를 반올림하지 않고 5대 1 비율로 계산한 손익분기점은 <code>N* = 2.19x</code>입니다.</p>
+<p>정책을 25번씩 물었을 때 조회 토큰만 따지면 83.7%, 위키를 만드는 비용까지 합치면 76.4%가 줄었습니다. 50번씩 물으면 80.1%가 줄고요.</p>
+<p>그런데 이 계산에서는 원문을 두 건씩 읽었습니다. Memorise 쪽은 한 건만 읽었고요.</p>
+<p><strong>원문도 한 건만 읽으면 어떨까요?</strong></p>
+<p>원문 쪽이 413,405토큰에서 203,455토큰으로 줄어듭니다. 같은 135회 조회에서 절감률은 52.0%로 내려가고, 손익분기점은 5.57배로 늦춰졌습니다. 대신 맨 처음 웹훅 질문에서 10월 회고를 놓치게 됩니다.</p>
+<p><a href="https://github.com/ai-at-open/memorise/blob/fcbeaee8e73f02724b16948f4d6f66189208cce3/benchmarks/results/benchmark_report.json" rel="noopener noreferrer">기본 벤치마크</a>에서 <code>Top-1</code>은 첫 문서에 미리 정해 둔 문자열이 있는지만 채점했습니다. 135회 중 원문 검색은 63.0%, 요약만 남긴 방식과 위키만 검색한 방식은 각각 92.6%, Memorise는 100.0%였습니다. 원문도 두 번째 문서까지 보면 일곱 질문 모두에서 필요한 문자열을 찾았습니다. 에이전트가 그걸 읽고 코드를 제대로 고쳤는지는 별개고요.</p>
+<h2>대화는 맞게 찾았는데 정작 그 말이 빠졌다면</h2>
+<p>웹훅 예제는 제가 어떤 질문이 나올지 알고 만든 데이터입니다. 그래서 <a href="https://github.com/snap-research/locomo" rel="noopener noreferrer">LoCoMo</a>에 공개된 대화 10개와 근거가 표시된 질문 1,982개로도 확인했습니다. 위키는 데이터셋에 들어 있는 세션 요약과 관찰 기록으로 구성했습니다.</p>
+<p>존이 댄스 스튜디오를 언제 열 계획인지 묻는 질문이 있습니다. 2023년 6월 19일 대화에서 존이 “내일”이라고 답했으니 정답은 6월 20일입니다. Memorise는 원문을 보강하면서 19일 대화까지 찾아냈습니다. 그런데 정작 “내일”이라고 말한 다섯 번째 발화(<code>conv-30</code>, <code>D15:5</code>)는 빠졌습니다.</p>
+<p>이런 경우를 구분하려고 질문마다 근거가 있는 세션을 얼마나 찾았는지, 근거로 표시된 발화까지 얼마나 가져왔는지를 따로 계산해 평균을 냈습니다.</p>
+<table class="results"><thead><tr><th scope="col">검색 범위</th><th scope="col">세션 재현율</th><th scope="col">발화 재현율</th></tr></thead><tbody>
+<tr><th scope="row">기본 FTS5 상위 3건</th><td>78.59%</td><td>78.71%</td></tr>
+<tr><th scope="row">원문 상위 3건</th><td>81.36%</td><td>81.42%</td></tr>
+<tr><th scope="row">위키 상위 3건</th><td>76.92%</td><td>62.78%</td></tr>
+<tr><th scope="row">Memorise 첫 3건</th><td>77.65%</td><td>56.41%</td></tr>
+<tr><th scope="row">Memorise 원문 보강 후</th><td>89.33%</td><td>71.07%</td></tr>
+</tbody></table>
+<p>이 글을 처음 올렸을 때는 89.33%를 <code>Recall@3</code>이라고 썼습니다. 다시 세어 보니 이 이름이 잘못됐습니다. <a href="https://github.com/ai-at-open/memorise/blob/fcbeaee8e73f02724b16948f4d6f66189208cce3/benchmarks/run_suite.py#L296-L348" rel="noopener noreferrer">평가 코드</a>를 보면 먼저 문서 세 건을 찾고 위키에 인용된 발화를 따라갑니다. 표의 ‘첫 3건’은 여기까지입니다. 그 뒤 전체 원문에서 발화를 최대 여섯 개 더 가져옵니다. 1,982개 질문 중 1,885개에서 세션이 세 개를 넘었습니다. 평균은 5.64개였습니다. <strong>처음 세 건만 보면 77.65%</strong>로, 원문 검색보다 낮았습니다.</p>
+<p>같은 토크나이저로 원문 세 건을 통째로 읽으면 질문당 평균 4,381토큰이 들었습니다. Memorise는 필요한 발화를 더 가져오고도 약 1,614토큰이 들었으니 63.2%를 아낀 셈입니다. 대신 발화 재현율은 81.42%에서 71.07%로 떨어졌습니다. 스튜디오 문을 여는 날을 묻는 사람에게는 빠진 그 한마디가 제일 중요했을 텐데요.</p>
+<p><a href="/assets/memorise-recheck.json">추가로 집계한 결과</a>에 원문을 한 건씩 읽은 경우와 질문당 세션 수의 분포를 남겼습니다.</p>
+<h2>원문이 500만 토큰 쌓이면</h2>
+<p>로컬 디스크에 테스트 로그를 채우고, 위키에서 바로 찾는 경우와 원문을 직접 검색하는 경우를 각각 60번씩 쟀습니다. 표의 값은 검색 시간의 중앙값입니다.</p>
+<table class="results"><thead><tr><th scope="col">원문 규모</th><th scope="col">위키 적중</th><th scope="col">원문 검색</th></tr></thead><tbody>
+<tr><th scope="row">5만 토큰</th><td>0.94ms</td><td>6.15ms</td></tr>
+<tr><th scope="row">50만 토큰</th><td>1.36ms</td><td>7.54ms</td></tr>
+<tr><th scope="row">500만 토큰</th><td>3.62ms</td><td>21.02ms</td></tr>
+</tbody></table>
+<p>500만 토큰일 때 원문은 5,083개 세션, 활성 위키 문서는 21개였습니다. SQLite 인덱스는 114.1MB였고요. 위키 검색 시간의 95번째 백분위수(<code>p95</code>)는 3.82ms였습니다. 여기에는 에이전트가 문서를 읽고 답하는 시간은 들어 있지 않습니다.</p>
+<h2>직접 돌려 보려면</h2>
+<p>Memorise는 MIT 라이선스로 공개했습니다. Python 3.10 이상에 SQLite FTS5가 포함돼 있으면 별도 런타임 패키지가 필요 없습니다. 이 글에서 쓴 <a href="https://github.com/ai-at-open/memorise/tree/fcbeaee8e73f02724b16948f4d6f66189208cce3" rel="noopener noreferrer">커밋</a>은 <a href="https://github.com/ai-at-open/memorise/actions/runs/50444739084" rel="noopener noreferrer">Ubuntu, macOS, Windows에서 Python 3.10~3.13 테스트</a>를 통과했습니다.</p>
+<p><code>uvx</code>가 설치돼 있다면 API 키 없이 아래 명령으로 일곱 질문을 돌려 볼 수 있습니다. <code>memorise</code>와 <code>memorize</code> 둘 다 동작합니다.</p>
+<pre><code class="language-bash">uvx --from git+https://github.com/ai-at-open/memorise memorise bench --reads 25</code></pre>
+<p>표 아래 <code>Per-Query Breakdown</code>에서 처음 두 줄을 비교해 보세요. 같은 웹훅 규칙을 찾는데 첫 줄은 <code>raw_top1=False</code>, 다음 줄은 <code>True</code>입니다.</p>
+<h3>코딩 에이전트에 연결하기</h3>
+<p>MCP로 연결하려면 사용할 프로젝트에서 아래 명령을 실행합니다. Claude Code의 경우 <code>.mcp.json</code>에 서버 설정이 추가됩니다.</p>
+<pre><code class="language-bash">uv tool install git+https://github.com/ai-at-open/memorise.git
+memorise install --client claude</code></pre>
+<p>Codex를 쓴다면 위 설치 명령 중 두 번째 줄을 다음과 같이 바꾸면 됩니다. 사용자 설정에 등록하는 예입니다.</p>
+<pre><code class="language-bash">memorise install --client codex --scope user</code></pre>
+<p>Cursor, Windsurf, Antigravity 설정과 변경 전 내용을 미리 보는 <code>--dry-run</code> 예시는 <a href="https://github.com/ai-at-open/memorise" rel="noopener noreferrer">저장소</a>에 정리해 뒀습니다.</p>
+<p>팀 저장소에 붙이기 전에 알아 두면 좋은 명령이 두 개 더 있습니다. 위키에 엉뚱한 결정을 반영했다면 <code>memorise rollback latest</code>로 되돌릴 수 있습니다. Git에서 마크다운 파일을 받아 온 다음에는 <code>memorise reindex</code>로 검색 인덱스를 다시 만들면 됩니다. <code>--private</code>로 저장한 기록은 별도의 SQLite 파일에 들어갑니다. 에이전트의 <code>memory_sql</code> 도구는 공개 DB만 읽습니다.</p>
+<p>마지막으로 검색어를 한 번 더 바꿔 봤습니다. <code>결제 웹훅</code>으로 찾으니 2월 문서가, <code>결제 웹훅 재시도 정책</code>으로 찾으니 10월 회고가 먼저 나왔습니다. 한국어로는 ‘멱등성’을 몰라도 됐네요.</p>
+<p>다음에 웹훅을 고칠 사람이 둘 중 어느 쪽으로 물어볼지는 알 수 없습니다. 그래서 저는 ‘수신 서버에서는 재시도하지 않는다’는 한 줄과 그 결정을 내린 10월 회고의 위치를 위키에 남겨 두는 쪽을 택했습니다.</p>
         </div>
       </article>
     </main>

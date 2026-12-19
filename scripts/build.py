@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import html
 import json
 import re
@@ -106,7 +107,6 @@ def write_og_png(dest: Path, width: int = 1200, height: int = 630) -> None:
     rows = []
     for y in range(height):
         row = bytearray([0])
-        is_accent_bar = 72 <= y < 80 and 88 <= 220
         for x in range(width):
             if 74 <= y < 82 and 88 <= x < 248:
                 r, g, b = (96, 165, 250)
@@ -157,91 +157,172 @@ def parse_frontmatter(text: str) -> tuple[dict, str]:
                 current_list_key = k
             else:
                 meta[k] = v.strip('"')
-    return meta, body.strip()
+    return meta, body
 
 
-def inline_md(text: str) -> str:
-    escaped = html.escape(text, quote=False)
-    escaped = re.sub(r"`([^`]+)`", lambda m: f"<code>{m.group(1)}</code>", escaped)
-    escaped = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", escaped)
-    escaped = re.sub(
-        r"\[([^\]]+)\]\((https?://[^)]+)\)",
-        r'<a href="\2" rel="noopener noreferrer">\1</a>',
-        escaped,
-    )
-    return escaped
+# This site supports a small Markdown subset. Parse tokens in the source, never
+# run formatting substitutions over HTML or the contents of a code span.
+TOKEN = re.compile(r"\\[\\`*\[\]()|]|`+|\*{2,}|\[([^\[\]\n]+)\]\(|\{\{[A-Z_]+\}\}")
+FENCE = re.compile(r"(`{3,})([\w.+-]*)")
+ITEM = re.compile(r"(-|\d+\.)\s+(.+)")
+SHORTCODES = {
+    "{{COMPARISON_TABLE}}": COMPARISON_TABLE_HTML,
+    "{{ARCHITECTURE_DIAGRAM}}": ARCHITECTURE_SVG_HTML,
+    "{{MEMORISE_BENCHMARK_CHART}}": MEMORISE_BENCHMARK_HTML,
+}
 
 
-def render_markdown(md: str) -> str:
+def link_target(text: str, start: int, line: int) -> tuple[str, int]:
+    """Read a URL including balanced parentheses, but never raw HTML attributes."""
+    depth = 1
+    for i in range(start, len(text)):
+        char = text[i]
+        if char.isspace() or char in '"<>\\' or ord(char) < 32:
+            break
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0:
+                url = text[start:i]
+                if re.match(r"https?://[^/]+|/(?!/)", url):
+                    return url, i + 1
+                break
+    raise ValueError(f"line {line}: invalid or unclosed link (expected https://, http:// or /path)")
+
+
+def inline_md(text: str, line: int = 1) -> str:
+    out = []
+    strong = None
+    pos = 0
+    while match := TOKEN.search(text, pos):
+        start = match.start()
+        # Preserve soft line breaks as spaces, keeping source lines for lint.
+        out.append(html.escape(text[pos:start].replace("\n", " "), quote=False))
+        here = line + text.count("\n", 0, start)
+        pos = match.end()
+        token = match[0]
+        if token.startswith("\\"):
+            out.append(token[1])
+        elif token.startswith("`"):
+            end = re.compile(r"(?<!`)" + token + r"(?!`)").search(text, pos)
+            if not end:
+                raise ValueError(f"line {here}: unclosed inline code")
+            code = text[pos:end.start()].replace("\n", " ")
+            out.append(f"<code>{html.escape(code, quote=False)}</code>")
+            pos = end.end()
+        elif token == "**":
+            if strong is None:
+                if pos == len(text) or text[pos].isspace():
+                    raise ValueError(f"line {here}: expected text after **")
+                strong = here
+                out.append("<strong>")
+            else:
+                if text[start - 1].isspace():
+                    raise ValueError(f"line {here}: unexpected whitespace before closing **")
+                strong = None
+                out.append("</strong>")
+        elif token.startswith("["):
+            url, pos = link_target(text, pos, here)
+            label = inline_md(match[1], here)
+            rel = '' if url.startswith("/") else ' rel="noopener noreferrer"'
+            out.append(f'<a href="{html.escape(url)}"{rel}>{label}</a>')
+        else:
+            raise ValueError(f"line {here}: unsupported Markdown token {token!r}")
+    if strong is not None:
+        raise ValueError(f"line {strong}: unclosed ** emphasis")
+    out.append(html.escape(text[pos:].replace("\n", " "), quote=False))
+    return "".join(out)
+
+
+def render_table(rows: list[str], line: int) -> str:
+    cells = []
+    for offset, row in enumerate(rows):
+        if not row.endswith("|"):
+            raise ValueError(f"line {line + offset}: table rows must end with |")
+        values = [s.strip() for s in re.split(r"(?<!\\)\|", row[1:-1])]
+        if cells and len(values) != len(cells[0]):
+            raise ValueError(f"line {line + offset}: inconsistent number of table cells")
+        cells.append(values)
+    if len(cells) < 2 or not all(re.fullmatch("-{3,}", x) for x in cells[1]):
+        raise ValueError(f"line {line + 1}: expected | --- | table separator")
+    if len(cells) < 3 or not all(cells[0]):
+        raise ValueError(f"line {line}: table needs headers and at least one data row")
+    headers = "".join(f'<th scope="col">{inline_md(x, line)}</th>' for x in cells[0])
+    out = [f'<table class="results"><thead><tr>{headers}</tr></thead><tbody>']
+    for offset, row in enumerate(cells[2:], 2):
+        title, *values = [inline_md(x, line + offset) for x in row]
+        data = "".join(f"<td>{x}</td>" for x in values)
+        out.append(f'<tr><th scope="row">{title}</th>{data}</tr>')
+    return "\n".join([*out, "</tbody></table>"])
+
+
+def render_markdown(md: str, first_line: int = 1) -> str:
     lines = md.splitlines()
-    out: list[str] = []
+    out = []
     i = 0
     while i < len(lines):
-        line = lines[i]
-        stripped = line.strip()
-        if not stripped:
-            i += 1
-            continue
-        if stripped == "{{COMPARISON_TABLE}}":
-            out.append(COMPARISON_TABLE_HTML)
-            i += 1
-            continue
-        if stripped == "{{ARCHITECTURE_DIAGRAM}}":
-            out.append(ARCHITECTURE_SVG_HTML)
-            i += 1
-            continue
-        if stripped == "{{MEMORISE_BENCHMARK_CHART}}":
-            out.append(MEMORISE_BENCHMARK_HTML)
-            i += 1
-            continue
-        if stripped.startswith("```"):
-            lang = stripped[3:].strip()
-            code_lines = []
-            i += 1
-            while i < len(lines) and not lines[i].strip().startswith("```"):
-                code_lines.append(lines[i])
-                i += 1
-            i += 1
-            code_escaped = html.escape("\n".join(code_lines))
-            cls = f' class="language-{html.escape(lang)}"' if lang else ""
-            out.append(f"<pre><code{cls}>{code_escaped}</code></pre>")
-            continue
-        if stripped.startswith("### "):
-            heading = inline_md(stripped[4:].strip())
-            out.append(f"<h3>{heading}</h3>")
-            i += 1
-            continue
-        if stripped.startswith("## "):
-            heading = inline_md(stripped[3:].strip())
-            out.append(f"<h2>{heading}</h2>")
-            i += 1
-            continue
-        if stripped.startswith("- "):
-            items = []
-            while i < len(lines) and lines[i].strip().startswith("- "):
-                items.append(f"<li>{inline_md(lines[i].strip()[2:].strip())}</li>")
-                i += 1
-            out.append("<ul>\n" + "\n".join(items) + "\n</ul>")
-            continue
-        if re.match(r"^\d+\.\s+", stripped):
-            items = []
-            while i < len(lines) and re.match(r"^\d+\.\s+", lines[i].strip()):
-                item_text = re.sub(r"^\d+\.\s+", "", lines[i].strip())
-                items.append(f"<li>{inline_md(item_text)}</li>")
-                i += 1
-            out.append("<ol>\n" + "\n".join(items) + "\n</ol>")
-            continue
-        para_lines = [stripped]
+        line = first_line + i
+        text = lines[i].strip()
         i += 1
-        while (
-            i < len(lines)
-            and lines[i].strip()
-            and not lines[i].strip().startswith(("## ", "### ", "- ", "```", "{{"))
-            and not re.match(r"^\d+\.\s+", lines[i].strip())
-        ):
-            para_lines.append(lines[i].strip())
+        if not text:
+            continue
+        if text in SHORTCODES:
+            out.append(SHORTCODES[text])
+        elif text.startswith("```"):
+            fence = FENCE.fullmatch(text)
+            if not fence:
+                raise ValueError(f"line {line}: invalid code fence")
+            marker, lang = fence.groups()
+            start = i
+            while i < len(lines) and lines[i].strip() != marker:
+                i += 1
+            if i == len(lines):
+                raise ValueError(f"line {line}: unclosed code fence")
+            code = html.escape("\n".join(lines[start:i]))
+            cls = f' class="language-{lang}"' if lang else ""
+            out.append(f"<pre><code{cls}>{code}</code></pre>")
             i += 1
-        out.append(f"<p>{inline_md(' '.join(para_lines))}</p>")
+        elif text.startswith(("## ", "### ")):
+            level, heading = text.split(" ", 1)
+            tag = f"h{len(level)}"
+            out.append(f"<{tag}>{inline_md(heading.strip(), line)}</{tag}>")
+        elif text.startswith("|"):
+            rows = [text]
+            while i < len(lines) and lines[i].strip().startswith("|"):
+                rows.append(lines[i].strip())
+                i += 1
+            out.append(render_table(rows, line))
+        elif item := ITEM.fullmatch(text):
+            tag = "ul" if item[1] == "-" else "ol"
+            out.append(f"<{tag}>")
+            while item:
+                item_line = first_line + i - 1
+                parts = [item[2]]
+                while i < len(lines) and lines[i].startswith("  ") and lines[i].strip():
+                    if ITEM.fullmatch(lines[i].strip()):
+                        raise ValueError(f"line {first_line + i}: nested lists are not supported")
+                    parts.append(lines[i].strip())
+                    i += 1
+                content = inline_md("\n".join(parts), item_line)
+                out.append(f"<li>{content}</li>")
+                item = ITEM.fullmatch(lines[i].strip()) if i < len(lines) else None
+                if not item or (item[1] == "-") != (tag == "ul"):
+                    break
+                i += 1
+            out.append(f"</{tag}>")
+        else:
+            if text.startswith(("# ", "####", "{{", "~~~", "> ", "* ", "+ ")):
+                raise ValueError(f"line {line}: unsupported block or unknown shortcode")
+            parts = [text]
+            while i < len(lines):
+                part = lines[i].strip()
+                if not part or part.startswith(("##", "```", "{{", "|")) or ITEM.fullmatch(part):
+                    break
+                parts.append(part)
+                i += 1
+            content = inline_md("\n".join(parts), line)
+            out.append(f"<p>{content}</p>")
     return "\n".join(out)
 
 
@@ -256,7 +337,7 @@ def page_shell(
     css_href: str,
 ) -> str:
     og_image = f"{BASE_URL}/assets/og-default.png"
-    ld_str = json.dumps(json_ld, ensure_ascii=False, indent=2)
+    ld_str = json.dumps(json_ld, ensure_ascii=False, indent=2).replace("<", "\\u003c")
     return f"""<!doctype html>
 <html lang="ko">
 <head>
@@ -308,16 +389,28 @@ def page_shell(
 """
 
 
-def build() -> None:
-    write_og_png(ROOT / "assets" / "og-default.png")
-    (ROOT / ".nojekyll").write_text("", encoding="utf-8")
-
+def render_site() -> dict[Path, str]:
+    """Validate every post before changing any checked-in output."""
+    pages = {ROOT / ".nojekyll": ""}
     posts = []
     for md_path in sorted((ROOT / "content" / "posts").glob("*.md"), reverse=True):
-        meta, md_body = parse_frontmatter(md_path.read_text(encoding="utf-8"))
-        slug = meta["slug"]
+        source = md_path.read_text(encoding="utf-8")
+        try:
+            meta, md_body = parse_frontmatter(source)
+            for field in ("title", "slug", "date", "description"):
+                if not isinstance(meta.get(field), str) or not meta[field].strip():
+                    raise ValueError(f"missing frontmatter field {field}")
+            slug = meta["slug"]
+            output = ROOT / "posts" / slug / "index.html"
+            if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug) or output in pages:
+                raise ValueError(f"invalid or duplicate slug {slug!r}")
+            first_line = source.count("\n", 0, len(source) - len(md_body)) + 1
+            article_html = render_markdown(md_body, first_line)
+            if not article_html:
+                raise ValueError("empty post")
+        except ValueError as exc:
+            raise ValueError(f"{md_path.relative_to(ROOT)}: {exc}") from exc
         canonical = f"{BASE_URL}/posts/{slug}/"
-        article_html = render_markdown(md_body)
         tags_html = "".join(f'<span class="tag">{html.escape(t)}</span>' for t in meta.get("tags", []))
         post_body = f"""      <article>
         <header>
@@ -344,20 +437,15 @@ def build() -> None:
             "author": {"@type": "Organization", "name": SITE_NAME, "url": BASE_URL},
             "mainEntityOfPage": canonical,
         }
-        out_dir = ROOT / "posts" / slug
-        out_dir.mkdir(parents=True, exist_ok=True)
         seo_title = meta.get("seo_title", f"{meta['title']} - {SITE_NAME}")
-        (out_dir / "index.html").write_text(
-            page_shell(
-                title=seo_title,
-                description=meta["description"],
-                canonical=canonical,
-                og_type="article",
-                json_ld=json_ld,
-                body_html=post_body,
-                css_href="/assets/styles.css",
-            ),
-            encoding="utf-8",
+        pages[output] = page_shell(
+            title=seo_title,
+            description=meta["description"],
+            canonical=canonical,
+            og_type="article",
+            json_ld=json_ld,
+            body_html=post_body,
+            css_href="/assets/styles.css",
         )
         posts.append({**meta, "canonical": canonical})
 
@@ -389,36 +477,30 @@ def build() -> None:
         "description": SITE_DESC,
         "inLanguage": "ko",
     }
-    (ROOT / "index.html").write_text(
-        page_shell(
-            title="AI 에이전트 기술 노트 - ai.at.open",
-            description=SITE_DESC,
-            canonical=f"{BASE_URL}/",
-            og_type="website",
-            json_ld=home_ld,
-            body_html=home_body,
-            css_href="/assets/styles.css",
-        ),
-        encoding="utf-8",
+    pages[ROOT / "index.html"] = page_shell(
+        title="AI 에이전트 기술 노트 - ai.at.open",
+        description=SITE_DESC,
+        canonical=f"{BASE_URL}/",
+        og_type="website",
+        json_ld=home_ld,
+        body_html=home_body,
+        css_href="/assets/styles.css",
     )
 
     urls = [f"{BASE_URL}/"] + [p["canonical"] for p in posts]
     sitemap_items = "\n".join(
         f"  <url><loc>{u}</loc><lastmod>2026-12-19</lastmod></url>" for u in urls
     )
-    (ROOT / "sitemap.xml").write_text(
+    pages[ROOT / "sitemap.xml"] = (
         f'<?xml version="1.0" encoding="UTF-8"?>\n'
-        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{sitemap_items}\n</urlset>\n',
-        encoding="utf-8",
+        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{sitemap_items}\n</urlset>\n'
     )
-    (ROOT / "robots.txt").write_text(
-        f"User-agent: *\nAllow: /\n\nSitemap: {BASE_URL}/sitemap.xml\n",
-        encoding="utf-8",
+    pages[ROOT / "robots.txt"] = (
+        f"User-agent: *\nAllow: /\n\nSitemap: {BASE_URL}/sitemap.xml\n"
     )
     llms_posts = "\n".join(f"- [{p['title']}]({p['canonical']}): {p['description']}" for p in posts)
-    (ROOT / "llms.txt").write_text(
-        f"# {SITE_NAME}\n\n> {SITE_DESC}\n\n## Articles\n{llms_posts}\n",
-        encoding="utf-8",
+    pages[ROOT / "llms.txt"] = (
+        f"# {SITE_NAME}\n\n> {SITE_DESC}\n\n## Articles\n{llms_posts}\n"
     )
     rss_items = "\n".join(
         f"""    <item>
@@ -430,7 +512,7 @@ def build() -> None:
     </item>"""
         for p in posts
     )
-    (ROOT / "feed.xml").write_text(
+    pages[ROOT / "feed.xml"] = (
         f"""<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
@@ -441,10 +523,31 @@ def build() -> None:
 {rss_items}
   </channel>
 </rss>
-""",
-        encoding="utf-8",
+"""
     )
+
+    return pages
+
+
+def build(*, check: bool = False) -> None:
+    pages = render_site()
+    if check:
+        stale = [str(path.relative_to(ROOT)) for path, text in pages.items()
+                 if not path.exists() or path.read_text(encoding="utf-8") != text]
+        if stale:
+            raise ValueError("run python3 scripts/build.py to refresh: " + ", ".join(stale))
+        print("Markdown and generated pages match.")
+        return
+    write_og_png(ROOT / "assets" / "og-default.png")
+    for path, text in pages.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
 
 
 if __name__ == "__main__":
-    build()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="validate posts and detect stale pages without writing")
+    try:
+        build(check=parser.parse_args().check)
+    except ValueError as exc:
+        parser.exit(1, f"{exc}\n")
