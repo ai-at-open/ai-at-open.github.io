@@ -175,6 +175,14 @@ body {
   font-size: 0.96rem;
 }
 
+.empty-state {
+  margin: 0;
+  padding-block: 1.5rem;
+  border-block-start: 1px solid var(--border);
+  color: var(--ink-muted);
+  font-size: 0.96rem;
+}
+
 article header {
   margin-block-end: 2.25rem;
 }

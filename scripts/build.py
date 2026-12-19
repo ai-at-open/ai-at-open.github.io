@@ -18,108 +18,198 @@ SITE_TITLE = "ai.at.open — AI Agent & Engineering Notes"
 SITE_DESC = "AI 에이전트 아키텍처, 컨텍스트 엔지니어링, 최신 연구를 실무 비용과 구현 기준으로 검증하는 기술 노트입니다."
 
 COMPARISON_TABLE_HTML = """<div tabindex="0" role="region" aria-labelledby="memory-comparison-caption" class="table-wrapper">
-  <table style="--label-2: '원본 로그 직접 검색 (SQL+FTS5)'; --label-3: '정제된 LLM-Wiki + 원본 로그';">
-    <caption id="memory-comparison-caption">원본 로그 단독 검색과 LLM-Wiki 2계층 아키텍처의 실무 비용·정확성 비교</caption>
+  <table style="--label-2: '원문 단독 검색 (SQLite FTS5)'; --label-3: 'Memorise v0.2.0 (원문 + 출처 연결 위키)';">
+    <caption id="memory-comparison-caption">원문 단독 검색(SQLite FTS5)과 Memorise v0.2.0(원문 + 출처 연결 위키)의 동작 특성 비교</caption>
     <thead>
       <tr>
         <th scope="col">비교 항목</th>
-        <th scope="col">원본 로그 직접 검색 (<code>SQL + FTS5</code> 단독)</th>
-        <th scope="col">정제된 LLM-Wiki + 원본 로그 계층</th>
+        <th scope="col">원문 단독 검색 (<code>SQLite FTS5</code>)</th>
+        <th scope="col">Memorise v0.2.0 (원문 FTS5 + 출처 연결 위키)</th>
       </tr>
     </thead>
     <tbody>
       <tr>
-        <th scope="row">쓰기 시점 비용</th>
-        <td>거의 0 (로그 append만 수행)</td>
-        <td>유휴 시간에 경량·배치 파이프라인으로 1회 정제</td>
+        <th scope="row">기록·정리 비용</th>
+        <td>원문 추가 및 FTS5 색인 (LLM 호출 0회)</td>
+        <td>명시적 결정(<code>Decision:</code>) 컴파일 및 로컬 주기 정리 (기본 경로 LLM 호출 0회)</td>
       </tr>
       <tr>
-        <th scope="row">읽기 탐색 턴 수</th>
-        <td>평균 3~6턴 (키워드 재질의 + 원문 필터링)</td>
-        <td>대부분 1턴 (정본 문서 즉시 조회)</td>
+        <th scope="row">동일 예산(500토큰) 회수율</th>
+        <td>LoCoMo 1,982문항 평균 61.56% (과거 세부 발화 탐색에 유리)</td>
+        <td>LoCoMo 1,982문항 평균 59.00% (개발 질의 7문항 1건 제한 시 6/7 대 5/7)</td>
       </tr>
       <tr>
-        <th scope="row">읽기당 유입 토큰</th>
-        <td>수만 토큰 (실패한 가설·에러 덤프 포함)</td>
-        <td>2,000~4,000토큰 내외 (결정·근거·원본 위치만 포함)</td>
+        <th scope="row">변경된 결정 충돌 감지</th>
+        <td>폐기된 초기 결정과 최신 수정 기록이 구분 없이 함께 검색됨</td>
+        <td>위키 인용 시점 이후의 같은 도메인 원문을 대조해 <code>review_required</code>와 줄 번호 표시</td>
       </tr>
       <tr>
-        <th scope="row">반복 조회 총비용</th>
-        <td>조회 횟수(<code>N</code>)에 비례해 프론티어 토큰 누적 증가</td>
-        <td>조회가 반복될수록 초기 정제 비용이 빠르게 상쇄</td>
+        <th scope="row">장기 누적 시 자동 주입 제어</th>
+        <td>별도 상한 없음 (검색 결과 분량과 에이전트 재질의에 의존)</td>
+        <td>프로젝트 50K · 도메인 15K · 90일 미사용 제외 · 일일 3K 상한으로 자동 전달 제한</td>
       </tr>
       <tr>
-        <th scope="row">과거 결정 변경 추적</th>
-        <td>폐기된 논의와 최신 결정이 함께 검색됨</td>
-        <td>정본에 대체 이력(<code>revises</code>)과 현재 유효 상태 명시</td>
+        <th scope="row">적합한 사용처</th>
+        <td>단발성 에러 코드, 수집기 포트 번호, 과거 대화 원문 확인</td>
+        <td>새 세션마다 반복 적용되고 나중에 바뀔 수 있는 프로젝트 규칙·설정 관리</td>
       </tr>
     </tbody>
   </table>
 </div>"""
 
 ARCHITECTURE_SVG_HTML = """<figure class="diagram-figure">
-  <svg viewBox="0 0 760 230" role="img" aria-label="불변 원본 로그(SQLite FTS5) 위에 LLM-Wiki 읽기 캐시를 얹은 2계층 메모리 흐름도" xmlns="http://www.w3.org/2000/svg">
+  <svg viewBox="0 0 760 236" role="img" aria-label="불변 원문(L2 SQLite FTS5)의 줄 번호를 인용해 활성 결정(L1 위키)을 유지하고 이후 원문과 충돌을 대조하는 Memorise v0.2.0 흐름도" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
         <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" />
       </marker>
     </defs>
-    <rect x="16" y="26" width="185" height="68" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" />
-    <text x="108" y="55" text-anchor="middle" fill="currentColor" font-size="13.5" font-weight="700">코딩 에이전트 세션</text>
-    <text x="108" y="76" text-anchor="middle" fill="currentColor" fill-opacity="0.72" font-size="11.5">대화 · 도구 호출 · 에러 로그</text>
+    <rect x="14" y="24" width="188" height="70" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.48" stroke-width="1.5" />
+    <text x="108" y="53" text-anchor="middle" fill="currentColor" font-size="13.5" font-weight="700">코딩 에이전트 세션</text>
+    <text x="108" y="75" text-anchor="middle" fill="currentColor" fill-opacity="0.74" font-size="11.2">결정: KEY=VALUE · 선택 대화</text>
 
-    <rect x="284" y="26" width="212" height="68" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.6" stroke-width="1.5" />
-    <text x="390" y="54" text-anchor="middle" fill="currentColor" font-size="13.5" font-weight="700">raw/ 불변 원본 로그</text>
-    <text x="390" y="76" text-anchor="middle" fill="currentColor" fill-opacity="0.72" font-size="11.5">바이트 보존 + SQLite FTS5</text>
+    <rect x="276" y="24" width="214" height="70" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.62" stroke-width="1.5" />
+    <text x="383" y="53" text-anchor="middle" fill="currentColor" font-size="13.5" font-weight="700">L2: raw/ 불변 원문 + FTS5</text>
+    <text x="383" y="75" text-anchor="middle" fill="currentColor" fill-opacity="0.74" font-size="11.2">0444 바이트 보존 · 비밀값 마스킹</text>
 
-    <rect x="556" y="26" width="188" height="68" rx="8" fill="none" stroke="var(--accent)" stroke-width="2" />
-    <text x="650" y="54" text-anchor="middle" fill="currentColor" font-size="13.5" font-weight="700">wiki/ 정본 캐시 뷰</text>
-    <text x="650" y="76" text-anchor="middle" fill="currentColor" fill-opacity="0.75" font-size="11.5">요약 · 대체 이력 · 1-hop 경로</text>
+    <rect x="552" y="24" width="194" height="70" rx="8" fill="none" stroke="var(--accent)" stroke-width="2" />
+    <text x="649" y="53" text-anchor="middle" fill="currentColor" font-size="13.5" font-weight="700">L1: wiki/ 활성 결정</text>
+    <text x="649" y="75" text-anchor="middle" fill="currentColor" fill-opacity="0.76" font-size="11.2">1-hop 줄 번호 · 워킹셋 상한</text>
 
-    <rect x="284" y="142" width="212" height="64" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.5" />
-    <text x="390" y="170" text-anchor="middle" fill="currentColor" font-size="13.5" font-weight="700">새 세션의 프론티어 모델</text>
-    <text x="390" y="191" text-anchor="middle" fill="currentColor" fill-opacity="0.72" font-size="11.5">작업 컨텍스트 예산 보호</text>
+    <rect x="276" y="146" width="214" height="66" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.58" stroke-width="1.5" />
+    <text x="383" y="175" text-anchor="middle" fill="currentColor" font-size="13.5" font-weight="700">다음 코딩 세션 조회</text>
+    <text x="383" y="196" text-anchor="middle" fill="currentColor" fill-opacity="0.74" font-size="11.2">일일 훅 상한 · 직접 recall</text>
 
-    <line x1="201" y1="60" x2="278" y2="60" stroke="currentColor" stroke-opacity="0.7" stroke-width="1.5" marker-end="url(#arrow)" />
-    <text x="240" y="50" text-anchor="middle" fill="currentColor" fill-opacity="0.75" font-size="10.5">무손실 기록</text>
+    <line x1="202" y1="59" x2="270" y2="59" stroke="currentColor" stroke-opacity="0.72" stroke-width="1.5" marker-end="url(#arrow)" />
+    <text x="236" y="48" text-anchor="middle" fill="currentColor" fill-opacity="0.76" font-size="10.5">무손실 기록</text>
 
-    <line x1="496" y1="60" x2="550" y2="60" stroke="currentColor" stroke-opacity="0.7" stroke-width="1.5" marker-end="url(#arrow)" />
-    <text x="523" y="50" text-anchor="middle" fill="currentColor" fill-opacity="0.75" font-size="10.5">유휴 정제</text>
+    <line x1="490" y1="59" x2="546" y2="59" stroke="currentColor" stroke-opacity="0.72" stroke-width="1.5" marker-end="url(#arrow)" />
+    <text x="518" y="48" text-anchor="middle" fill="currentColor" fill-opacity="0.76" font-size="10.5">출처 검증</text>
 
-    <path d="M 496 172 Q 650 172 650 100" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#arrow)" />
-    <text x="615" y="156" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="600">1차 조회 (90% · 1턴)</text>
+    <path d="M 490 179 Q 649 179 649 100" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#arrow)" />
+    <text x="608" y="160" text-anchor="middle" fill="var(--accent)" font-size="10.8" font-weight="600">1. 활성 위키 + 이후 원문 대조</text>
 
-    <line x1="390" y1="142" x2="390" y2="100" stroke="currentColor" stroke-opacity="0.65" stroke-dasharray="4 3" stroke-width="1.5" marker-end="url(#arrow)" />
-    <text x="330" y="124" text-anchor="middle" fill="currentColor" fill-opacity="0.75" font-size="10.5">원문 검증 시만 2차 조회</text>
+    <line x1="383" y1="146" x2="383" y2="100" stroke="currentColor" stroke-opacity="0.68" stroke-dasharray="4 3" stroke-width="1.5" marker-end="url(#arrow)" />
+    <text x="303" y="125" text-anchor="middle" fill="currentColor" fill-opacity="0.78" font-size="10.5">2. 충돌(review_required) · 원문 확인</text>
   </svg>
-  <figcaption>그림 1. 불변 원본 로그(Disk)를 보존한 채 LLM-Wiki를 읽기 전용 캐시(L1)로 두는 2계층 에이전트 메모리</figcaption>
+  <figcaption>그림 1. 불변 원문(L2)의 줄 번호를 인용해 활성 결정(L1)을 유지하고, 조회할 때 이후 원문과의 충돌 여부를 대조하는 Memorise v0.2.0 구조</figcaption>
 </figure>"""
 
 MEMORISE_BENCHMARK_HTML = """<figure class="diagram-figure">
-  <img src="/assets/memorise-benchmark.svg" width="1200" height="600" loading="lazy" alt="Memorise 2계층 에이전트 메모리 벤치마크: 손익분기점 N*=2.19x 누적 토큰 곡선, 공식 ACL 2024 LoCoMo 1,982문항 평가, 500만 토큰 로컬 스케일 지연 시간" />
-  <figcaption>그림 2. 초기 L1 컴파일 토큰을 모두 포함한 손익분기 곡선(N* = 2.19x), 공식 ACL 2024 LoCoMo 공개 벤치마크(1,982문항), 500만 토큰 온디스크 레이턴시 실측 결과</figcaption>
+  <img src="/assets/memorise-benchmark.svg" width="1200" height="600" loading="lazy" alt="Memorise v0.2.0 365일 모의 실험 결과: 366개 위키 중 35개 자동 전달 후보 유지(275개 90일 미사용 유휴, 56개 예산 상한 초과), 1,825회 훅 시도 중 728회 전달 및 1,092회 일일 한도 생략, 36회 설정 변경 경고·갱신" />
+  <figcaption>그림 2. 365일 모의 실험에서 전체 366개 위키 중 자동 전달 후보 35개가 유지되는 과정과 1,825회 훅 조회 처리 내역, 동일 예산(500토큰) LoCoMo 회수율 및 500만 토큰 로컬 지연 시간</figcaption>
 </figure>"""
+
+
+_FONT_5X7: dict[str, tuple[int, ...]] = {
+    "A": (0b01110, 0b10001, 0b10001, 0b11111, 0b10001, 0b10001, 0b10001),
+    "B": (0b11110, 0b10001, 0b10001, 0b11110, 0b10001, 0b10001, 0b11110),
+    "C": (0b01111, 0b10000, 0b10000, 0b10000, 0b10000, 0b10000, 0b01111),
+    "D": (0b11110, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b11110),
+    "E": (0b11111, 0b10000, 0b10000, 0b11110, 0b10000, 0b10000, 0b11111),
+    "F": (0b11111, 0b10000, 0b10000, 0b11110, 0b10000, 0b10000, 0b10000),
+    "G": (0b01111, 0b10000, 0b10000, 0b10011, 0b10001, 0b10001, 0b01111),
+    "H": (0b10001, 0b10001, 0b10001, 0b11111, 0b10001, 0b10001, 0b10001),
+    "I": (0b01110, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110),
+    "J": (0b00111, 0b00010, 0b00010, 0b00010, 0b10010, 0b10010, 0b01100),
+    "K": (0b10001, 0b10010, 0b10100, 0b11000, 0b10100, 0b10010, 0b10001),
+    "L": (0b10000, 0b10000, 0b10000, 0b10000, 0b10000, 0b10000, 0b11111),
+    "M": (0b10001, 0b11011, 0b10101, 0b10101, 0b10001, 0b10001, 0b10001),
+    "N": (0b10001, 0b11001, 0b10101, 0b10011, 0b10001, 0b10001, 0b10001),
+    "O": (0b01110, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110),
+    "P": (0b11110, 0b10001, 0b10001, 0b11110, 0b10000, 0b10000, 0b10000),
+    "Q": (0b01110, 0b10001, 0b10001, 0b10001, 0b10101, 0b10010, 0b01101),
+    "R": (0b11110, 0b10001, 0b10001, 0b11110, 0b10100, 0b10010, 0b10001),
+    "S": (0b01111, 0b10000, 0b10000, 0b01110, 0b00001, 0b00001, 0b11110),
+    "T": (0b11111, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100),
+    "U": (0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110),
+    "V": (0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01010, 0b00100),
+    "W": (0b10001, 0b10001, 0b10001, 0b10101, 0b10101, 0b11011, 0b10001),
+    "X": (0b10001, 0b10001, 0b01010, 0b00100, 0b01010, 0b10001, 0b10001),
+    "Y": (0b10001, 0b10001, 0b01010, 0b00100, 0b00100, 0b00100, 0b00100),
+    "Z": (0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b10000, 0b11111),
+    "0": (0b01110, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b01110),
+    "1": (0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110),
+    "2": (0b01110, 0b10001, 0b00001, 0b00110, 0b01000, 0b10000, 0b11111),
+    "3": (0b11110, 0b00001, 0b00001, 0b01110, 0b00001, 0b00001, 0b11110),
+    "4": (0b00010, 0b00110, 0b01010, 0b10010, 0b11111, 0b00010, 0b00010),
+    "5": (0b11111, 0b10000, 0b11110, 0b00001, 0b00001, 0b10001, 0b01110),
+    "6": (0b01110, 0b10000, 0b11110, 0b10001, 0b10001, 0b10001, 0b01110),
+    "7": (0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b01000, 0b01000),
+    "8": (0b01110, 0b10001, 0b10001, 0b01110, 0b10001, 0b10001, 0b01110),
+    "9": (0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b00001, 0b01110),
+    ".": (0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b01100, 0b01100),
+    ":": (0b00000, 0b01100, 0b01100, 0b00000, 0b01100, 0b01100, 0b00000),
+    "-": (0b00000, 0b00000, 0b00000, 0b11111, 0b00000, 0b00000, 0b00000),
+    "+": (0b00000, 0b00100, 0b00100, 0b11111, 0b00100, 0b00100, 0b00000),
+    "/": (0b00001, 0b00010, 0b00010, 0b00100, 0b01000, 0b01000, 0b10000),
+    ">": (0b10000, 0b01000, 0b00100, 0b00010, 0b00100, 0b01000, 0b10000),
+    " ": (0, 0, 0, 0, 0, 0, 0),
+}
 
 
 def write_og_png(dest: Path, width: int = 1200, height: int = 630) -> None:
     """Generate a clean 1200x630 dark-editorial PNG OG card without external deps."""
     dest.parent.mkdir(parents=True, exist_ok=True)
-    rows = []
-    for y in range(height):
-        row = bytearray([0])
-        for x in range(width):
-            if 74 <= y < 82 and 88 <= x < 248:
-                r, g, b = (96, 165, 250)
-            elif x in (48, width - 49) or y in (48, height - 49):
-                if 48 <= x <= width - 49 and 48 <= y <= height - 49:
-                    r, g, b = (37, 43, 52)
-                else:
-                    r, g, b = (13, 15, 18)
-            else:
-                r, g, b = (13, 15, 18)
-            row.extend((r, g, b))
-        rows.append(bytes(row))
-    raw = b"".join(rows)
+    stride = 1 + width * 3
+    buf = bytearray((b"\x00" + bytes((13, 15, 18)) * width) * height)
+
+    def rect(x0: int, y0: int, w: int, h: int, rgb: tuple[int, int, int]) -> None:
+        x1 = min(width, max(0, x0 + w))
+        y1 = min(height, max(0, y0 + h))
+        x0 = max(0, x0)
+        y0 = max(0, y0)
+        if x1 <= x0 or y1 <= y0:
+            return
+        span = bytes(rgb) * (x1 - x0)
+        s0 = 1 + x0 * 3
+        s1 = 1 + x1 * 3
+        for yy in range(y0, y1):
+            base = yy * stride
+            buf[base + s0 : base + s1] = span
+
+    def frame(x0: int, y0: int, w: int, h: int, t: int, rgb: tuple[int, int, int]) -> None:
+        rect(x0, y0, w, t, rgb)
+        rect(x0, y0 + h - t, w, t, rgb)
+        rect(x0, y0, t, h, rgb)
+        rect(x0 + w - t, y0, t, h, rgb)
+
+    def text(x0: int, y0: int, label: str, scale: int, rgb: tuple[int, int, int]) -> None:
+        cx = x0
+        for ch in label.upper():
+            glyph = _FONT_5X7.get(ch, _FONT_5X7[" "])
+            for ry, bits in enumerate(glyph):
+                if bits:
+                    for rx in range(5):
+                        if bits & (1 << (4 - rx)):
+                            rect(cx + rx * scale, y0 + ry * scale, scale, scale, rgb)
+            cx += 6 * scale
+
+    # Outer editorial border and top accent bar
+    frame(44, 44, width - 88, height - 88, 2, (36, 44, 58))
+    rect(88, 84, 152, 6, (96, 165, 250))
+
+    # Header & Hero Title
+    text(88, 114, "AI.AT.OPEN  /  ENGINEERING NOTES", 3, (96, 165, 250))
+    text(88, 172, "AI.AT.OPEN", 9, (248, 250, 252))
+    text(88, 262, "AI AGENTS  .  CONTEXT ENGINEERING  .  SYSTEMS", 3, (148, 163, 184))
+
+    # 3 Architectural Focus Cards
+    cards = (
+        (88, "AGENT ARCHITECTURE", "LOCAL SYSTEMS", (56, 189, 248)),
+        (434, "CONTEXT BUDGETS", "EMPIRICAL NOTES", (52, 211, 153)),
+        (780, "REPRODUCIBLE", "BENCHMARKS", (245, 158, 11)),
+    )
+    for cx, line1, line2, accent in cards:
+        rect(cx, 336, 332, 134, (20, 26, 38))
+        frame(cx, 336, 332, 134, 2, (38, 49, 68))
+        rect(cx, 336, 332, 5, accent)
+        text(cx + 26, 372, line1, 3, (241, 245, 249))
+        text(cx + 26, 414, line2, 3, accent)
+
+    # Bottom metadata strip
+    rect(88, 512, width - 176, 2, (30, 38, 52))
+    text(88, 536, "AI-AT-OPEN.GITHUB.IO   .   GITHUB.COM/AI-AT-OPEN", 2, (148, 163, 184))
 
     def chunk(tag: bytes, data: bytes) -> bytes:
         return (
@@ -130,7 +220,7 @@ def write_og_png(dest: Path, width: int = 1200, height: int = 630) -> None:
         )
 
     ihdr = struct.pack("!IIBBBBB", width, height, 8, 2, 0, 0, 0)
-    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(buf), 9)) + chunk(b"IEND", b"")
     dest.write_bytes(png)
 
 
@@ -389,27 +479,41 @@ def page_shell(
 """
 
 
-def render_site() -> dict[Path, str]:
+def is_draft(meta: dict) -> bool:
+    raw = meta.get("draft", "false")
+    if not isinstance(raw, str) or raw.lower() not in ("true", "false"):
+        raise ValueError("draft must be true or false")
+    return raw.lower() == "true"
+
+
+def render_site(posts_dir: Path | None = None) -> dict[Path, str]:
     """Validate every post before changing any checked-in output."""
+    source_dir = posts_dir or (ROOT / "content" / "posts")
     pages = {ROOT / ".nojekyll": ""}
     posts = []
-    for md_path in sorted((ROOT / "content" / "posts").glob("*.md"), reverse=True):
+    seen_slugs: set[str] = set()
+    for md_path in sorted(source_dir.glob("*.md"), reverse=True):
         source = md_path.read_text(encoding="utf-8")
         try:
             meta, md_body = parse_frontmatter(source)
             for field in ("title", "slug", "date", "description"):
                 if not isinstance(meta.get(field), str) or not meta[field].strip():
                     raise ValueError(f"missing frontmatter field {field}")
+            draft = is_draft(meta)
             slug = meta["slug"]
             output = ROOT / "posts" / slug / "index.html"
-            if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug) or output in pages:
+            if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug) or slug in seen_slugs:
                 raise ValueError(f"invalid or duplicate slug {slug!r}")
+            seen_slugs.add(slug)
             first_line = source.count("\n", 0, len(source) - len(md_body)) + 1
             article_html = render_markdown(md_body, first_line)
             if not article_html:
                 raise ValueError("empty post")
         except ValueError as exc:
-            raise ValueError(f"{md_path.relative_to(ROOT)}: {exc}") from exc
+            label = md_path.relative_to(ROOT) if md_path.is_relative_to(ROOT) else md_path.name
+            raise ValueError(f"{label}: {exc}") from exc
+        if draft:
+            continue
         canonical = f"{BASE_URL}/posts/{slug}/"
         tags_html = "".join(f'<span class="tag">{html.escape(t)}</span>' for t in meta.get("tags", []))
         post_body = f"""      <article>
@@ -461,13 +565,18 @@ def render_site() -> dict[Path, str]:
         </li>"""
         )
 
+    post_list_html = (
+        f"""      <ul class="post-list">
+{chr(10).join(cards)}
+      </ul>"""
+        if cards
+        else '      <p class="empty-state">새 기술 노트를 준비 중입니다.</p>'
+    )
     home_body = f"""      <section class="home-intro">
         <h1>AI 에이전트와 컨텍스트 엔지니어링 실무 노트</h1>
         <p>{html.escape(SITE_DESC)}</p>
       </section>
-      <ul class="post-list">
-{chr(10).join(cards)}
-      </ul>"""
+{post_list_html}"""
 
     home_ld = {
         "@context": "https://schema.org",
@@ -498,7 +607,11 @@ def render_site() -> dict[Path, str]:
     pages[ROOT / "robots.txt"] = (
         f"User-agent: *\nAllow: /\n\nSitemap: {BASE_URL}/sitemap.xml\n"
     )
-    llms_posts = "\n".join(f"- [{p['title']}]({p['canonical']}): {p['description']}" for p in posts)
+    llms_posts = (
+        "\n".join(f"- [{p['title']}]({p['canonical']}): {p['description']}" for p in posts)
+        if posts
+        else "- 새 기술 노트를 준비 중입니다."
+    )
     pages[ROOT / "llms.txt"] = (
         f"# {SITE_NAME}\n\n> {SITE_DESC}\n\n## Articles\n{llms_posts}\n"
     )
@@ -531,14 +644,23 @@ def render_site() -> dict[Path, str]:
 
 def build(*, check: bool = False) -> None:
     pages = render_site()
+    orphans = sorted(p for p in (ROOT / "posts").glob("*/index.html") if p not in pages)
     if check:
         stale = [str(path.relative_to(ROOT)) for path, text in pages.items()
                  if not path.exists() or path.read_text(encoding="utf-8") != text]
+        stale.extend(str(path.relative_to(ROOT)) for path in orphans)
         if stale:
             raise ValueError("run python3 scripts/build.py to refresh: " + ", ".join(stale))
         print("Markdown and generated pages match.")
         return
     write_og_png(ROOT / "assets" / "og-default.png")
+    for orphan in orphans:
+        orphan.unlink(missing_ok=True)
+        if orphan.parent.exists() and not any(orphan.parent.iterdir()):
+            orphan.parent.rmdir()
+    posts_root = ROOT / "posts"
+    if posts_root.exists() and not any(posts_root.iterdir()):
+        posts_root.rmdir()
     for path, text in pages.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")

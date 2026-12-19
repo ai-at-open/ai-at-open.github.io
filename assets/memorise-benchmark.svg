@@ -1,76 +1,111 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" role="img" aria-labelledby="bench-title" font-family="'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif">
+  <title id="bench-title">Memorise v0.2.0 365일 장기 워킹셋 제한, 자동 훅 전달 내역 및 동일 예산 검색 실측 결과</title>
   <defs>
     <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#090D16"/>
-      <stop offset="100%" stop-color="#0F172A"/>
-    </linearGradient>
-    <linearGradient id="lossGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#EF4444" stop-opacity="0.18"/>
-      <stop offset="100%" stop-color="#EF4444" stop-opacity="0.03"/>
-    </linearGradient>
-    <linearGradient id="winGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#10B981" stop-opacity="0.14"/>
-      <stop offset="100%" stop-color="#10B981" stop-opacity="0.02"/>
+      <stop offset="0%" stop-color="#0B0F17"/>
+      <stop offset="100%" stop-color="#111827"/>
     </linearGradient>
   </defs>
 
   <rect width="1200" height="600" fill="url(#bgGrad)"/>
 
   <!-- Header -->
-  <text x="44" y="46" fill="#F8FAFC" font-size="24" font-weight="800" letter-spacing="-0.4">Memorise v0.1 — Honest 2-Tier Agent Memory Benchmarks</text>
-  <text x="44" y="71" fill="#94A3B8" font-size="13.5">Zero runtime dependencies (Python stdlib + SQLite FTS5) · Upfront L1 compile cost fully charged · Zero magic multipliers</text>
-  <rect x="938" y="28" width="218" height="34" rx="17" fill="#10B981" fill-opacity="0.14" stroke="#10B981" stroke-opacity="0.45"/>
-  <text x="1047" y="50" fill="#34D399" font-size="12.5" font-weight="700" text-anchor="middle">Break-Even N* = 2.19x reads</text>
+  <text x="44" y="46" fill="#F8FAFC" font-size="23" font-weight="800" letter-spacing="-0.4">Memorise v0.2.0 — 365일 장기 워킹셋 제한 및 변경 감지 실험</text>
+  <text x="44" y="71" fill="#94A3B8" font-size="13.5">3개 도메인(백엔드·안드로이드·웹) · 매일 새 결정 1건 + 일반 대화 1건 · Python 표준 라이브러리 + SQLite FTS5 (유지보수 LLM 호출 0회)</text>
+  <rect x="916" y="27" width="248" height="34" rx="17" fill="#10B981" fill-opacity="0.14" stroke="#10B981" stroke-opacity="0.45"/>
+  <text x="1040" y="49" fill="#34D399" font-size="12.5" font-weight="700" text-anchor="middle">365일 차 자동 후보 35 / 366개</text>
 
-  <!-- Left Card: Break-Even N* Curve -->
-  <rect x="36" y="96" width="584" height="468" rx="14" fill="#111827" stroke="#1E293B" stroke-width="1.5"/>
-  <text x="60" y="130" fill="#F8FAFC" font-size="16.5" font-weight="700">1. Break-Even Crossover (All-In Cumulative Tokens)</text>
-  <text x="60" y="151" fill="#94A3B8" font-size="12">Includes 30,366 upfront L1 compile tokens · Raw-Only wins at N ≤ 2x; Memorise saves 76.4% at 25x</text>
+  <!-- Left Card: 365-Day Working-Set Selection -->
+  <rect x="36" y="96" width="576" height="468" rx="14" fill="#131B2B" stroke="#243044" stroke-width="1.5"/>
+  <text x="60" y="130" fill="#F8FAFC" font-size="16.5" font-weight="700">1. 기간별 전체 위키 대비 자동 전달 후보 (상한 6,000토큰)</text>
+  <text x="60" y="152" fill="#94A3B8" font-size="12">제외된 문서도 삭제하지 않고 디스크에 보존하며 memorise recall 직접 조회 시 즉시 반환</text>
 
-  <!-- Shaded Loss & Win Zones -->
-  <rect x="92" y="190" width="106.1" height="295" fill="url(#lossGrad)"/>
-  <rect x="198.1" y="190" width="388.9" height="295" fill="url(#winGrad)"/>
-  <line x1="198.1" y1="190" x2="198.1" y2="485" stroke="#34D399" stroke-dasharray="5 4" stroke-width="1.5"/>
+  <!-- Legend -->
+  <rect x="60" y="172" width="12" height="12" rx="3" fill="#34D399"/>
+  <text x="78" y="182" fill="#E2E8F0" font-size="11.5" font-weight="600">자동 전달 후보</text>
+  <rect x="176" y="172" width="12" height="12" rx="3" fill="#F59E0B"/>
+  <text x="194" y="182" fill="#CBD5E1" font-size="11.5">용량 상한 초과</text>
+  <rect x="292" y="172" width="12" height="12" rx="3" fill="#475569"/>
+  <text x="310" y="182" fill="#94A3B8" font-size="11.5">90일 미사용 유휴</text>
+  <text x="588" y="182" fill="#94A3B8" font-size="11" font-weight="600" text-anchor="end">후보 / 전체 (후보 크기)</text>
 
-  <text x="145.1" y="208" fill="#FCA5A5" font-size="10.5" font-weight="700" text-anchor="middle">Raw Cheaper</text>
-  <text x="145.1" y="221" fill="#FCA5A5" font-size="9.5" text-anchor="middle">(N ≤ 2x)</text>
-  <text x="210.1" y="208" fill="#6EE7B7" font-size="11" font-weight="700">Memorise Net Savings Zone (N ≥ 3x)</text>
+  <!-- Day 30: 31 = 31 + 0 + 0 -->
+  <text x="60" y="232" fill="#F8FAFC" font-size="13.5" font-weight="700">30일 차</text>
+  <rect x="136" y="213" width="336" height="26" rx="5" fill="#0B111E"/>
+  <rect x="136" y="213" width="28.46" height="26" rx="4" fill="#34D399"/>
+  <text x="588" y="230" fill="#F8FAFC" font-size="12.5" font-weight="700" text-anchor="end">31 / 31개</text>
+  <text x="588" y="247" fill="#94A3B8" font-size="10.5" text-anchor="end">5,339 추정 토큰</text>
 
-  <line x1="92" y1="485.0" x2="587" y2="485.0" stroke="#1E293B" stroke-dasharray="4 4" stroke-width="1"/><text x="80" y="489.0" fill="#94A3B8" font-size="11" text-anchor="end">0</text><line x1="92" y1="411.2" x2="587" y2="411.2" stroke="#1E293B" stroke-dasharray="4 4" stroke-width="1"/><text x="80" y="415.2" fill="#94A3B8" font-size="11" text-anchor="end">223K</text><line x1="92" y1="337.5" x2="587" y2="337.5" stroke="#1E293B" stroke-dasharray="4 4" stroke-width="1"/><text x="80" y="341.5" fill="#94A3B8" font-size="11" text-anchor="end">446K</text><line x1="92" y1="263.8" x2="587" y2="263.8" stroke="#1E293B" stroke-dasharray="4 4" stroke-width="1"/><text x="80" y="267.8" fill="#94A3B8" font-size="11" text-anchor="end">670K</text><line x1="92" y1="190.0" x2="587" y2="190.0" stroke="#1E293B" stroke-dasharray="4 4" stroke-width="1"/><text x="80" y="194.0" fill="#94A3B8" font-size="11" text-anchor="end">893K</text>
-  <text x="92.0" y="507" fill="#CBD5E1" font-size="11.5" font-weight="600" text-anchor="middle">1x</text><text x="162.7" y="507" fill="#CBD5E1" font-size="11.5" font-weight="600" text-anchor="middle">2x</text><text x="233.4" y="507" fill="#CBD5E1" font-size="11.5" font-weight="600" text-anchor="middle">3x</text><text x="304.1" y="507" fill="#CBD5E1" font-size="11.5" font-weight="600" text-anchor="middle">5x</text><text x="374.9" y="507" fill="#CBD5E1" font-size="11.5" font-weight="600" text-anchor="middle">10x</text><text x="445.6" y="507" fill="#CBD5E1" font-size="11.5" font-weight="600" text-anchor="middle">15x</text><text x="516.3" y="507" fill="#CBD5E1" font-size="11.5" font-weight="600" text-anchor="middle">25x</text><text x="587.0" y="507" fill="#CBD5E1" font-size="11.5" font-weight="600" text-anchor="middle">50x</text>
+  <!-- Day 90: 91 = 31 + 60 + 0 -->
+  <text x="60" y="298" fill="#F8FAFC" font-size="13.5" font-weight="700">90일 차</text>
+  <rect x="136" y="279" width="336" height="26" rx="5" fill="#0B111E"/>
+  <rect x="136" y="279" width="28.46" height="26" rx="4" fill="#34D399"/>
+  <rect x="164.46" y="279" width="55.08" height="26" fill="#F59E0B"/>
+  <text x="588" y="296" fill="#F8FAFC" font-size="12.5" font-weight="700" text-anchor="end">31 / 91개</text>
+  <text x="588" y="313" fill="#94A3B8" font-size="10.5" text-anchor="end">초과 60 · 5,931 토큰</text>
 
-  <polyline fill="none" stroke="#F97316" stroke-width="3" points="92.0,477.6 162.7,472.6 233.4,467.6 304.1,457.7 374.9,430.4 445.6,403.1 516.3,348.4 587.0,211.9"/>
-  <polyline fill="none" stroke="#10B981" stroke-width="3.2" points="92.0,473.3 162.7,472.6 233.4,471.9 304.1,470.5 374.9,466.1 445.6,461.6 516.3,452.7 587.0,430.5"/>
-  <circle cx="92.0" cy="477.6" r="4.2" fill="#F97316" stroke="#0B0F17" stroke-width="1.5"/><circle cx="92.0" cy="473.3" r="4.5" fill="#10B981" stroke="#0B0F17" stroke-width="1.5"/><circle cx="162.7" cy="472.6" r="4.2" fill="#F97316" stroke="#0B0F17" stroke-width="1.5"/><circle cx="162.7" cy="472.6" r="4.5" fill="#10B981" stroke="#0B0F17" stroke-width="1.5"/><circle cx="233.4" cy="467.6" r="4.2" fill="#F97316" stroke="#0B0F17" stroke-width="1.5"/><circle cx="233.4" cy="471.9" r="4.5" fill="#10B981" stroke="#0B0F17" stroke-width="1.5"/><circle cx="304.1" cy="457.7" r="4.2" fill="#F97316" stroke="#0B0F17" stroke-width="1.5"/><circle cx="304.1" cy="470.5" r="4.5" fill="#10B981" stroke="#0B0F17" stroke-width="1.5"/><circle cx="374.9" cy="430.4" r="4.2" fill="#F97316" stroke="#0B0F17" stroke-width="1.5"/><circle cx="374.9" cy="466.1" r="4.5" fill="#10B981" stroke="#0B0F17" stroke-width="1.5"/><circle cx="445.6" cy="403.1" r="4.2" fill="#F97316" stroke="#0B0F17" stroke-width="1.5"/><circle cx="445.6" cy="461.6" r="4.5" fill="#10B981" stroke="#0B0F17" stroke-width="1.5"/><circle cx="516.3" cy="348.4" r="4.2" fill="#F97316" stroke="#0B0F17" stroke-width="1.5"/><circle cx="516.3" cy="452.7" r="4.5" fill="#10B981" stroke="#0B0F17" stroke-width="1.5"/><circle cx="587.0" cy="211.9" r="4.2" fill="#F97316" stroke="#0B0F17" stroke-width="1.5"/><circle cx="587.0" cy="430.5" r="4.5" fill="#10B981" stroke="#0B0F17" stroke-width="1.5"/>
+  <!-- Day 180: 181 = 26 + 65 + 90 -->
+  <text x="60" y="364" fill="#F8FAFC" font-size="13.5" font-weight="700">180일 차</text>
+  <rect x="136" y="345" width="336" height="26" rx="5" fill="#0B111E"/>
+  <rect x="136" y="345" width="23.87" height="26" rx="4" fill="#34D399"/>
+  <rect x="159.87" y="345" width="59.67" height="26" fill="#F59E0B"/>
+  <rect x="219.54" y="345" width="82.62" height="26" rx="3" fill="#475569"/>
+  <text x="588" y="362" fill="#F8FAFC" font-size="12.5" font-weight="700" text-anchor="end">26 / 181개</text>
+  <text x="588" y="379" fill="#94A3B8" font-size="10.5" text-anchor="end">유휴 90 · 초과 65</text>
 
-  <!-- Crossover Callout -->
-  <circle cx="198.1" cy="472.2" r="6" fill="#34D399" fill-opacity="0.28" stroke="#34D399" stroke-width="2"/>
-  <text x="208.1" y="490.2" fill="#A7F3D0" font-size="11" font-weight="700">Crossover N* = 2.19x</text>
+  <!-- Day 365: 366 = 35 + 56 + 275 -->
+  <text x="60" y="430" fill="#F8FAFC" font-size="13.5" font-weight="700">365일 차</text>
+  <rect x="136" y="411" width="336" height="26" rx="5" fill="#0B111E"/>
+  <rect x="136" y="411" width="32.13" height="26" rx="4" fill="#34D399"/>
+  <rect x="168.13" y="411" width="51.41" height="26" fill="#F59E0B"/>
+  <rect x="219.54" y="411" width="252.46" height="26" rx="4" fill="#475569"/>
+  <text x="588" y="428" fill="#34D399" font-size="13" font-weight="800" text-anchor="end">35 / 366개</text>
+  <text x="588" y="445" fill="#94A3B8" font-size="10.5" text-anchor="end">유휴 275 · 초과 56</text>
 
-  <!-- End Labels -->
-  <text x="569.0" y="229.9" fill="#FB923C" font-size="11.5" font-weight="700" text-anchor="end">Raw-Only: 827K tok (63.0% Top-1)</text>
-  <text x="583.0" y="402.5" fill="#34D399" font-size="12" font-weight="700" text-anchor="end">Memorise: 165K tok</text>
-  <text x="583.0" y="417.5" fill="#6EE7B7" font-size="10.5" font-weight="600" text-anchor="end">(-80.1% net · 100% Top-1)</text>
+  <line x1="60" y1="476" x2="588" y2="476" stroke="#243044" stroke-width="1"/>
+  <text x="60" y="504" fill="#E2E8F0" font-size="12.5" font-weight="600">도메인별 365일 차 후보 분포 (도메인 상한 2,500토큰)</text>
+  <text x="60" y="528" fill="#94A3B8" font-size="12">백엔드 2,016토큰 · 안드로이드 2,016토큰 · 웹 1,815토큰 (합계 5,847 추정 토큰)</text>
+  <text x="60" y="548" fill="#64748B" font-size="11">실제 기본 설정은 프로젝트 50,000토큰 · 도메인 15,000토큰 · 유휴 90일 · 일일 3,000토큰</text>
 
-  <text x="339.5" y="534" fill="#94A3B8" font-size="11.5" text-anchor="middle">Repository Read Multiplier N (queries per active architectural topic across sprint sessions)</text>
+  <!-- Right Card: Hook Delivery Breakdown + Conflict & Scale Metrics -->
+  <rect x="628" y="96" width="536" height="468" rx="14" fill="#131B2B" stroke="#243044" stroke-width="1.5"/>
+  <text x="652" y="130" fill="#F8FAFC" font-size="16.5" font-weight="700">2. 자동 훅 조회 1,825회 처리 내역 (일일 한도 120토큰)</text>
+  <text x="652" y="152" fill="#94A3B8" font-size="12">매일 5개 세션에서 조회 · 생략된 횟수를 전달 성공에 섞지 않고 별도 집계</text>
 
-  <!-- Right Card: LoCoMo Public Dataset + 5M Scale -->
-  <rect x="636" y="96" width="528" height="468" rx="14" fill="#111827" stroke="#1E293B" stroke-width="1.5"/>
-  <text x="660" y="130" fill="#F8FAFC" font-size="16.5" font-weight="700">2. Official ACL 2024 LoCoMo (1,982 QA Pairs)</text>
-  <text x="660" y="151" fill="#94A3B8" font-size="12">Top bar = Turn Evidence Recall · Bottom bar = Avg Prompt Tokens / Query</text>
+  <!-- Delivered: 728 / 1825 -->
+  <text x="652" y="194" fill="#F8FAFC" font-size="13" font-weight="700">컨텍스트 전달</text>
+  <rect x="786" y="178" width="230" height="20" rx="4" fill="#0B111E"/>
+  <rect x="786" y="178" width="91.75" height="20" rx="4" fill="#38BDF8"/>
+  <text x="1140" y="193" fill="#38BDF8" font-size="13" font-weight="700" text-anchor="end">728회 (39.9%)</text>
+  <text x="786" y="213" fill="#94A3B8" font-size="11">전달된 728건 중 잘못된 설정값 주입 0건 · 일일 최대 주입량 96토큰</text>
 
-  <text x="660" y="198" fill="#CBD5E1" font-size="12.5" font-weight="500">Vanilla SQLite FTS5</text><text x="660" y="215" fill="#94A3B8" font-size="10.5">Session@3: 78.6%</text><rect x="852" y="187" width="170" height="11" rx="4" fill="#1E293B"/><rect x="852" y="187" width="133.8" height="11" rx="4" fill="#64748B"/><text x="1028" y="197" fill="#CBD5E1" font-size="11.5" font-weight="600">78.7%</text><rect x="852" y="204" width="150" height="8" rx="3" fill="#1E293B"/><rect x="852" y="204" width="98.4" height="8" rx="3" fill="#475569"/><text x="1028" y="212" fill="#94A3B8" font-size="10.5">3,219 tok/q</text><text x="660" y="252" fill="#CBD5E1" font-size="12.5" font-weight="500">Raw-FTS5 (Same Tokenizer)</text><text x="660" y="269" fill="#94A3B8" font-size="10.5">Session@3: 81.4%</text><rect x="852" y="241" width="170" height="11" rx="4" fill="#1E293B"/><rect x="852" y="241" width="138.4" height="11" rx="4" fill="#F97316"/><text x="1028" y="251" fill="#CBD5E1" font-size="11.5" font-weight="600">81.4%</text><rect x="852" y="258" width="150" height="8" rx="3" fill="#1E293B"/><rect x="852" y="258" width="133.9" height="8" rx="3" fill="#475569"/><text x="1028" y="266" fill="#94A3B8" font-size="10.5">4,381 tok/q</text><text x="660" y="306" fill="#CBD5E1" font-size="12.5" font-weight="500">L1-Only Wiki (No L2)</text><text x="660" y="323" fill="#94A3B8" font-size="10.5">Session@3: 76.9%</text><rect x="852" y="295" width="170" height="11" rx="4" fill="#1E293B"/><rect x="852" y="295" width="106.7" height="11" rx="4" fill="#38BDF8"/><text x="1028" y="305" fill="#CBD5E1" font-size="11.5" font-weight="600">62.8%</text><rect x="852" y="312" width="150" height="8" rx="3" fill="#1E293B"/><rect x="852" y="312" width="86.3" height="8" rx="3" fill="#475569"/><text x="1028" y="320" fill="#94A3B8" font-size="10.5">2,824 tok/q</text><text x="660" y="360" fill="#F8FAFC" font-size="12.5" font-weight="700">Memorise (L1 + 1-Hop L2)</text><text x="660" y="377" fill="#94A3B8" font-size="10.5">Augmented sessions: 89.3%</text><rect x="852" y="349" width="170" height="11" rx="4" fill="#1E293B"/><rect x="852" y="349" width="120.8" height="11" rx="4" fill="#10B981"/><text x="1028" y="359" fill="#F8FAFC" font-size="11.5" font-weight="600">71.1%</text><rect x="852" y="366" width="150" height="8" rx="3" fill="#1E293B"/><rect x="852" y="366" width="49.3" height="8" rx="3" fill="#475569"/><text x="1028" y="374" fill="#94A3B8" font-size="10.5">1,614 tok/q</text>
+  <!-- Budget skipped: 1092 / 1825 -->
+  <text x="652" y="250" fill="#CBD5E1" font-size="13" font-weight="600">일일 한도 생략</text>
+  <rect x="786" y="234" width="230" height="20" rx="4" fill="#0B111E"/>
+  <rect x="786" y="234" width="137.62" height="20" rx="4" fill="#64748B"/>
+  <text x="1140" y="249" fill="#CBD5E1" font-size="13" font-weight="700" text-anchor="end">1,092회 (59.8%)</text>
+  <text x="786" y="269" fill="#94A3B8" font-size="11">한도 도달 시 자동 경고도 함께 생략됨 → 중요 설정은 recall 직접 실행 권장</text>
+
+  <!-- Cold skipped: 5 / 1825 -->
+  <text x="652" y="306" fill="#CBD5E1" font-size="13" font-weight="600">후보 외 생략</text>
+  <rect x="786" y="290" width="230" height="20" rx="4" fill="#0B111E"/>
+  <rect x="786" y="290" width="4" height="20" rx="2" fill="#F59E0B"/>
+  <text x="1140" y="305" fill="#F59E0B" font-size="13" font-weight="700" text-anchor="end">5회 (0.3%)</text>
+  <text x="786" y="325" fill="#94A3B8" font-size="11">직접 조회된 차가운 문서 10건은 다음 정리 주기에 후보로 재편입</text>
 
   <!-- Divider for Panel 3 -->
-  <line x1="660" y1="406" x2="1142" y2="406" stroke="#1E293B" stroke-width="1.5"/>
-  <text x="660" y="428" fill="#F8FAFC" font-size="14.5" font-weight="700">3. Local On-Disk Scale &amp; Tail Latency (SQLite WAL + FTS5)</text>
-  <text x="656" y="447" fill="#64748B" font-size="10" font-weight="700">CORPUS</text>
-  <text x="742" y="447" fill="#64748B" font-size="10" font-weight="700">SESSIONS</text>
-  <text x="824" y="447" fill="#64748B" font-size="10" font-weight="700">L1 HIT (p50 / p95)</text>
-  <text x="954" y="447" fill="#64748B" font-size="10" font-weight="700">L2 FTS5 (p50 / p95)</text>
-  <text x="1146" y="447" fill="#64748B" font-size="10" font-weight="700" text-anchor="end">INDEX DB</text>
+  <line x1="652" y1="352" x2="1140" y2="352" stroke="#243044" stroke-width="1.5"/>
+  <text x="652" y="380" fill="#F8FAFC" font-size="15.5" font-weight="700">3. 결정 변경 감지 · 동일 예산 회수율 · 로컬 지연 시간</text>
 
-  <text x="656" y="468" fill="#F8FAFC" font-size="11.5" font-weight="600">50K tok</text><text x="742" y="468" fill="#94A3B8" font-size="11">51 ses</text><text x="824" y="468" fill="#10B981" font-size="11.5" font-weight="600">0.94 / 1.15 ms</text><text x="954" y="468" fill="#38BDF8" font-size="11.5">6.15 / 6.35 ms</text><text x="1146" y="468" fill="#CBD5E1" font-size="11.5" text-anchor="end">1.3 MB</text><text x="656" y="496" fill="#F8FAFC" font-size="11.5" font-weight="600">500K tok</text><text x="742" y="496" fill="#94A3B8" font-size="11">509 ses</text><text x="824" y="496" fill="#10B981" font-size="11.5" font-weight="600">1.36 / 1.46 ms</text><text x="954" y="496" fill="#38BDF8" font-size="11.5">7.54 / 7.80 ms</text><text x="1146" y="496" fill="#CBD5E1" font-size="11.5" text-anchor="end">11.6 MB</text><text x="656" y="524" fill="#F8FAFC" font-size="11.5" font-weight="600">5.00M tok</text><text x="742" y="524" fill="#94A3B8" font-size="11">5,083 ses</text><text x="824" y="524" fill="#10B981" font-size="11.5" font-weight="600">3.62 / 3.82 ms</text><text x="954" y="524" fill="#38BDF8" font-size="11.5">21.02 / 21.55 ms</text><text x="1146" y="524" fill="#CBD5E1" font-size="11.5" text-anchor="end">114.1 MB</text>
+  <rect x="652" y="396" width="488" height="44" rx="8" fill="#0B111E" stroke="#1E293B"/>
+  <text x="668" y="423" fill="#E2E8F0" font-size="12.5" font-weight="600">설정값 변경 36회 추적</text>
+  <text x="1124" y="423" fill="#34D399" font-size="12.5" font-weight="700" text-anchor="end">첫 변경 경고 36/36 · 2세션 위임 갱신 36/36</text>
 
-  <text x="660" y="550" fill="#64748B" font-size="10.5">Full suite: PYTHONPATH=src python3 benchmarks/run_suite.py</text>
+  <rect x="652" y="448" width="488" height="44" rx="8" fill="#0B111E" stroke="#1E293B"/>
+  <text x="668" y="475" fill="#E2E8F0" font-size="12.5" font-weight="600">LoCoMo 1,982문항 (500토큰 상한)</text>
+  <text x="1124" y="475" fill="#38BDF8" font-size="12.5" font-weight="700" text-anchor="end">원문 FTS5 61.56% · 자동 검색 59.00%</text>
+
+  <rect x="652" y="500" width="488" height="44" rx="8" fill="#0B111E" stroke="#1E293B"/>
+  <text x="668" y="527" fill="#E2E8F0" font-size="12.5" font-weight="600">500만 토큰 로컬 색인 (114.2MB)</text>
+  <text x="1124" y="527" fill="#CBD5E1" font-size="12.5" font-weight="700" text-anchor="end">자동+신선도 11.10ms · 원문 FTS5 9.64ms (p50)</text>
 </svg>

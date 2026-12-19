@@ -2,6 +2,7 @@
 import json
 from html.parser import HTMLParser
 from pathlib import Path
+import tempfile
 import unittest
 from xml.etree import ElementTree
 
@@ -10,18 +11,18 @@ from scripts import build
 
 class InlineTests(unittest.TestCase):
     def test_asterisks_in_code_do_not_steal_strong_delimiters(self):
-        for fragment in ("raw/sources/*.md", "wiki/*.md", "Break-Even N* = 2.19x", "**", "a ** b"):
+        for fragment in ("raw/sources/*.md", "wiki/*.md", "Threshold N* = 2x", "**", "a ** b"):
             with self.subTest(fragment=fragment):
                 self.assertEqual(
                     build.inline_md(f"**결과(`{fragment}`)**는 **0개**입니다."),
                     f"<strong>결과(<code>{fragment}</code>)</strong>는 <strong>0개</strong>입니다.",
                 )
 
-    def test_original_break_even_item(self):
-        source = "- **`N = 3x` (손익분기 `N* = 2.19x` 돌파)**: **39,694 토큰**"
+    def test_asterisk_variable_inside_nested_bold_list_item(self):
+        source = "- **`N = 3x` (기준점 `N* = 2x` 비교)**: **365일 실험**"
         self.assertIn(
-            "<li><strong><code>N = 3x</code> (손익분기 <code>N* = 2.19x</code> 돌파)</strong>"
-            ": <strong>39,694 토큰</strong></li>",
+            "<li><strong><code>N = 3x</code> (기준점 <code>N* = 2x</code> 비교)</strong>"
+            ": <strong>365일 실험</strong></li>",
             build.render_markdown(source),
         )
 
@@ -105,12 +106,24 @@ class Prose(HTMLParser):
 
 class PublishedFilesTests(unittest.TestCase):
     def test_generated_articles_match_markdown(self):
+        home_html = (build.ROOT / "index.html").read_text(encoding="utf-8")
+        feed_xml = (build.ROOT / "feed.xml").read_text(encoding="utf-8")
+        sitemap_xml = (build.ROOT / "sitemap.xml").read_text(encoding="utf-8")
+        llms_txt = (build.ROOT / "llms.txt").read_text(encoding="utf-8")
         for file in (build.ROOT / "content/posts").glob("*.md"):
             meta, body = build.parse_frontmatter(file.read_text(encoding="utf-8"))
+            rendered = build.render_markdown(body)
+            self.assertTrue(rendered.strip())
             with self.subTest(post=meta["slug"]):
                 page = build.ROOT / "posts" / meta["slug"] / "index.html"
+                slug_url = f"/posts/{meta['slug']}/"
+                if build.is_draft(meta):
+                    self.assertFalse(page.exists())
+                    for surface in (home_html, feed_xml, sitemap_xml, llms_txt):
+                        self.assertNotIn(slug_url, surface)
+                    continue
                 html = page.read_text(encoding="utf-8")
-                self.assertIn(build.render_markdown(body), html)
+                self.assertIn(rendered, html)
                 prose = Prose()
                 prose.feed(html)
                 text = "".join(prose.text)
@@ -119,6 +132,34 @@ class PublishedFilesTests(unittest.TestCase):
                 schema = json.loads(html.split('type="application/ld+json">', 1)[1].split("</script>", 1)[0])
                 self.assertEqual(schema["headline"], meta["title"])
                 self.assertEqual(schema["datePublished"], meta["date"])
+
+    def test_draft_posts_are_validated_but_excluded_from_outputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            posts_dir = Path(tmp)
+            (posts_dir / "2026-12-19-published.md").write_text(
+                '---\ntitle: "공개 글"\nslug: "published-post"\ndate: "2026-12-19"\n'
+                'description: "공개 요약"\n---\n\n공개 본문입니다.\n',
+                encoding="utf-8",
+            )
+            (posts_dir / "2026-12-19-draft.md").write_text(
+                '---\ntitle: "비공개 초안"\nslug: "draft-post"\ndate: "2026-12-19"\n'
+                'draft: true\ndescription: "초안 요약"\n---\n\n초안 본문입니다.\n',
+                encoding="utf-8",
+            )
+            pages = build.render_site(posts_dir)
+            self.assertIn(build.ROOT / "posts" / "published-post" / "index.html", pages)
+            self.assertNotIn(build.ROOT / "posts" / "draft-post" / "index.html", pages)
+            for key in ("index.html", "feed.xml", "sitemap.xml", "llms.txt"):
+                self.assertIn("/posts/published-post/", pages[build.ROOT / key])
+                self.assertNotIn("/posts/draft-post/", pages[build.ROOT / key])
+
+            (posts_dir / "2026-12-19-bad-draft.md").write_text(
+                '---\ntitle: "오류"\nslug: "bad-draft"\ndate: "2026-12-19"\n'
+                'draft: maybe\ndescription: "요약"\n---\n\n본문\n',
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "draft must be true or false"):
+                build.render_site(posts_dir)
 
     def test_xml(self):
         for name in ("feed.xml", "sitemap.xml"):
