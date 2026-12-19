@@ -376,10 +376,12 @@ article h1 {
   border-radius: 0.5rem;
 }
 
-.diagram-figure svg {
+.diagram-figure svg,
+.diagram-figure img {
   display: block;
   inline-size: 100%;
   block-size: auto;
+  border-radius: 0.35rem;
 }
 
 .diagram-figure figcaption {

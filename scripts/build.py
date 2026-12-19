@@ -94,6 +94,11 @@ ARCHITECTURE_SVG_HTML = """<figure class="diagram-figure">
   <figcaption>그림 1. 불변 원본 로그(Disk)를 보존한 채 LLM-Wiki를 읽기 전용 캐시(L1)로 두는 2계층 에이전트 메모리</figcaption>
 </figure>"""
 
+MEMORISE_BENCHMARK_HTML = """<figure class="diagram-figure">
+  <img src="/assets/memorise-benchmark.svg" width="1200" height="600" loading="lazy" alt="Memorise 2계층 에이전트 메모리 벤치마크: 손익분기점 N*=2.19x 누적 토큰 곡선, 공식 ACL 2024 LoCoMo 1,982문항 평가, 500만 토큰 로컬 스케일 지연 시간" />
+  <figcaption>그림 2. 초기 L1 컴파일 토큰을 모두 포함한 손익분기 곡선(N* = 2.19x), 공식 ACL 2024 LoCoMo 공개 벤치마크(1,982문항), 500만 토큰 온디스크 레이턴시 실측 결과</figcaption>
+</figure>"""
+
 
 def write_og_png(dest: Path, width: int = 1200, height: int = 630) -> None:
     """Generate a clean 1200x630 dark-editorial PNG OG card without external deps."""
@@ -183,6 +188,10 @@ def render_markdown(md: str) -> str:
             continue
         if stripped == "{{ARCHITECTURE_DIAGRAM}}":
             out.append(ARCHITECTURE_SVG_HTML)
+            i += 1
+            continue
+        if stripped == "{{MEMORISE_BENCHMARK_CHART}}":
+            out.append(MEMORISE_BENCHMARK_HTML)
             i += 1
             continue
         if stripped.startswith("```"):
